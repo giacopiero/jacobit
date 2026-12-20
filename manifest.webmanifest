@@ -1,6 +1,6 @@
 {
-  "name": "JACBIT",
-  "short_name": "JACBIT",
+  "name": "JACOBIT",
+  "short_name": "JACOBIT",
   "description": "Generative 8-bit + drone synth",
   "start_url": "./",
   "scope": "./",
