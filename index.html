@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>synthapp · casualità</title>
+<title>synthapp</title>
 <style>
   :root{--bg:#141317;--body:#25242a;--panel:#1d1c21;--line:#3a3840;--fg:#f2eee4;--dim:#9a96a3;
         --paper:#f3ead3;--ink:#1d1b26;--pen:#1f2f9a;
@@ -109,7 +109,7 @@
   .pad.chip{--c:var(--chip)} .pad.drone{--c:var(--drone)} .pad.gen{--c:var(--gen)} .pad.air{--c:var(--air)}
   .pad .num{position:absolute;top:6px;left:8px;font:700 11px var(--f-osd);color:var(--dim)}
   .pad .gp{position:absolute;top:6px;right:8px;font-size:11px;color:var(--dim)}
-  .pad .nm{font:italic 700 13px/1.1 var(--f-label);overflow-wrap:anywhere;text-transform:uppercase;letter-spacing:.5px}
+  .pad .nm{font:italic 700 clamp(11px,3.2vw,15px)/1.1 var(--f-label);white-space:nowrap;overflow:hidden;text-overflow:clip;text-transform:uppercase;letter-spacing:.5px}
   .pad .key{font:11px var(--f-osd);color:var(--dim)}
   .pad::before{content:"";position:absolute;top:9px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#3d1414}
   .pad.active::before{background:var(--rec);box-shadow:0 0 8px var(--rec)}
@@ -174,7 +174,7 @@
   <div class="tape">
     <i class="scr" style="left:calc(var(--u)*3.2);top:calc(var(--u)*3.2)"></i><i class="scr" style="right:calc(var(--u)*1.7);top:calc(var(--u)*3.2)"></i>
     <div class="lbl">
-      <div class="row"><span class="side">A</span><h1>synthapp</h1><span class="ver">0.9 · casualità</span></div>
+      <div class="row"><span class="side">A</span><h1>synthapp</h1><span class="ver">1.0 · iOS</span></div>
       <div class="stripes"></div>
     </div>
     <div class="win"><i class="pack l"></i><i class="pack r"></i><i class="reel l"></i><i class="reel r"></i></div>
@@ -212,23 +212,23 @@
     <h2>Pad · MPD218 banco A (note 36–51) — banchi B/C: stessi pad, +1/+2 ottave</h2>
     <div id="pads"></div>
     <p class="hint">Tastiera del computer: righe 1-4 / Q-R / A-F / Z-V (come i pad, dall'alto in basso).<br>
-    Sciame (pad 12 / tasto R) e Roarpusher (pad 8 / tasto F): attivi finché li tieni premuti. Aftertouch dei pad → apre il filtro.<br>
-    In <b>Auto</b> i pad Nota, Arpeggio, Cassa, Rullante, Basso, Blip e Corsa non suonano: accendono e spengono quello strumento (come i tasti sotto Casualità).</p>
+    Swarm (pad 12 / tasto R) e Roar (pad 8 / tasto F): attivi finché li tieni premuti. Aftertouch dei pad → apre il filtro.<br>
+    In <b>Auto</b> i pad Note, Arp, Kick, Snare, Bass, Blip e Run non suonano: accendono e spengono quello strumento (come i tasti sotto Casualità).</p>
   </section>
   <section id="params"></section>
   <section id="maps">
     <div class="grp"><h2>Joypad PS4</h2><table>
-      <tr><td>✕ ○ □ △</td><td>Nota · Arpeggio · Cassa · Rullante</td></tr>
-      <tr><td>Touchpad (click)</td><td>Basso (stile Moog)</td></tr>
-      <tr><td>Croce ← / →</td><td>Corsa / Blip</td></tr>
+      <tr><td>✕ ○ □ △</td><td>Note · Arp · Kick · Snare</td></tr>
+      <tr><td>Touchpad (click)</td><td>Bass (stile Moog)</td></tr>
+      <tr><td>Croce ← / →</td><td>Run / Blip</td></tr>
       <tr><td>Croce ↑ / ↓</td><td>Ottava su / giù</td></tr>
-      <tr><td>L1 / R1</td><td>Drone on-off / Drone +</td></tr>
-      <tr><td>L3 / R3 (click stick)</td><td>Drone − / Muta drone</td></tr>
-      <tr><td>Share / Options</td><td>Roarpusher (tieni premuto) / Auto (generativo)</td></tr>
+      <tr><td>L1 / R1</td><td>Drone (on/off) / Drone +</td></tr>
+      <tr><td>L3 / R3 (click stick)</td><td>Drone − / Mutate</td></tr>
+      <tr><td>Share / Options</td><td>Roar (tieni premuto) / Auto (generativo)</td></tr>
       <tr><td>PS</td><td>Stop</td></tr>
       <tr><td>Stick sinistro</td><td>↔ cutoff · ↕ risonanza</td></tr>
       <tr><td>Stick destro</td><td>↔ pitch bend ±2 st · ↑ bitcrush</td></tr>
-      <tr><td>L2 (analogico)</td><td>Sciame: apre lo spread del drone</td></tr>
+      <tr><td>L2 (analogico)</td><td>Swarm: apre lo spread del drone</td></tr>
       <tr><td>R2 (analogico)</td><td>Wash: più feedback del delay e riverbero</td></tr>
     </table></div>
     <div class="grp"><h2>MPD218 manopole (banco A / B / C)</h2><table id="knobmap"></table>
@@ -1029,8 +1029,8 @@ function flashStop() { const b = $('#stop'); b.classList.add('hit'); setTimeout(
 
 // 16 azioni dei pad (indice 0 = pad 1 in basso a sinistra sull'MPD218)
 const ACTIONS = [
-  {n:'Nota', g:'chip', key:'Z', gp:'✕', f:(v, o) => chipNote({note:stepToMidi(pickStep(), o), vel:v, pan:rpan()})},
-  {n:'Arpeggio', g:'chip', key:'X', gp:'○', f:(v, o) => {
+  {n:'Note', g:'chip', key:'Z', gp:'✕', f:(v, o) => chipNote({note:stepToMidi(pickStep(), o), vel:v, pan:rpan()})},
+  {n:'Arp', g:'chip', key:'X', gp:'○', f:(v, o) => {
     const k = pickStep(), root = stepToMidi(k, o), steps = [0, 2, 4];
     if (rnd() < P.randomness * 0.6) steps.push(6);
     let arp = steps.map(d => stepToMidi(d ? fitStep(k + d) : k, o) - root);
@@ -1038,9 +1038,9 @@ const ACTIONS = [
     if (rnd() < 0.5) arp = arp.concat(arp.slice(1, -1).reverse());
     chipNote({note:root, arp, arpRate:arpHz(eff('arpRate')), vel:v * 0.8, decay:decaySec(eff('decay')) * 1.8, pan:rpan()});
   }},
-  {n:'Cassa', g:'chip', key:'C', gp:'□', f:v => chipNote({kind:'kick', note:0, f0:140 + rnd() * 40, f1:42 + rnd() * 8, vel:v, decay:0.45})},
-  {n:'Rullante', g:'chip', key:'V', gp:'△', f:v => chipNote({kind:'snare', note:0, f0:170 + rnd() * 40, nr:22000 + rnd() * 14000, vel:v, decay:0.22 + rnd() * 0.08})},
-  {n:'Basso', g:'chip', key:'A', gp:'touchpad', f:(v, o) => {
+  {n:'Kick', g:'chip', key:'C', gp:'□', f:v => chipNote({kind:'kick', note:0, f0:140 + rnd() * 40, f1:42 + rnd() * 8, vel:v, decay:0.45})},
+  {n:'Snare', g:'chip', key:'V', gp:'△', f:v => chipNote({kind:'snare', note:0, f0:170 + rnd() * 40, nr:22000 + rnd() * 14000, vel:v, decay:0.22 + rnd() * 0.08})},
+  {n:'Bass', g:'chip', key:'A', gp:'touchpad', f:(v, o) => {
     // radice = nota del drone se è acceso (altrimenti la tonica), poi quinta e terza di quel grado
     const base = S.droneOn ? mod(S.droneStep, sc().length) : 0;
     let note = stepToMidi(fitStep(base + (rnd() < wild() * 0.6 ? Math.floor(rnd() * sc().length) : [0, 0, 4, 2][Math.floor(rnd() * 4)])), o - 3);
@@ -1053,7 +1053,7 @@ const ACTIONS = [
     else if (r < 0.7) chipNote({note:note + 12, sweep:-70, vel:v * 0.6, decay:0.3, duty:0.125});
     else chipNote({note:note - 12, sweep:60, vel:v * 0.6, decay:0.25, duty:0.25});
   }},
-  {n:'Corsa', g:'chip', key:'D', gp:'←', f:(v, o) => {
+  {n:'Run', g:'chip', key:'D', gp:'←', f:(v, o) => {
     const len = 4 + Math.floor(rnd() * 5), dt = 2 / arpHz(eff('arpRate')), dir = rnd() < 0.5 ? 1 : -1;
     const t0 = S.at || ctx.currentTime + 0.01;
     let k = pickStep();
@@ -1063,14 +1063,14 @@ const ACTIONS = [
     }
     S.lastStep = k;
   }},
-  {n:'Roar\u00ADpusher', g:'air', key:'F', gp:'Share', f:(v, o, src) => pushHold(src, true, v), up:src => pushHold(src, false)},
-  {n:'Drone on/off', g:'drone', key:'Q', gp:'L1', f:() => { applyDroneTargets(); droneGate(!S.droneOn); }},
+  {n:'Roar', g:'air', key:'F', gp:'Share', f:(v, o, src) => pushHold(src, true, v), up:src => pushHold(src, false)},
+  {n:'Drone', g:'drone', key:'Q', gp:'L1', f:() => { applyDroneTargets(); droneGate(!S.droneOn); }},
   {n:'Drone +', g:'drone', key:'W', gp:'R1', f:() => moveDrone(1)},
   {n:'Drone −', g:'drone', key:'E', gp:'L3', f:() => moveDrone(-1)},
-  {n:'Sciame', g:'drone', key:'R', gp:'L2 ~', f:(v, o, src) => swarmHold(src, true), up:src => swarmHold(src, false)},
-  {n:'Muta drone', g:'drone', key:'1', gp:'R3', f:() => mutate(['shape', 'drift', 'slew', 'spread'])},
+  {n:'Swarm', g:'drone', key:'R', gp:'L2 ~', f:(v, o, src) => swarmHold(src, true), up:src => swarmHold(src, false)},
+  {n:'Mutate', g:'drone', key:'1', gp:'R3', f:() => mutate(['shape', 'drift', 'slew', 'spread'])},
   {n:'Auto', g:'gen', key:'2', gp:'Options', f:() => toggleAuto()},
-  {n:'Nuovo seed', g:'gen', key:'3', gp:'', f:() => setSeed(Math.floor(Math.random() * 100000))},
+  {n:'Seed', g:'gen', key:'3', gp:'', f:() => setSeed(Math.floor(Math.random() * 100000))},
   {n:'Stop', g:'gen', key:'4', gp:'PS', f:() => panic()},
 ];
 function trigger(i, v = 0.85, o = 0, src = 'x') {
@@ -1228,7 +1228,7 @@ function buildUI() {
       };
       if (p.id === 'randomness') {
         const l = document.createElement('div'); l.className = 'layers';
-        l.innerHTML = 'Auto:' + LAYERS.map(n => `<button type="button" data-l="${n}">${n}</button>`).join('');
+        l.innerHTML = 'Auto:' + LAYERS.map(n => `<button type="button" data-l="${n}">${ACTIONS[LAYER_PAD[n]].n}</button>`).join('');
         l.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !learnOn) toggleLayer(b.dataset.l); });
         row.appendChild(l);
       }
