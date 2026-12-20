@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>synthapp · casualità</title>
+<style>
+  :root{--bg:#141317;--body:#25242a;--panel:#1d1c21;--line:#3a3840;--fg:#f2eee4;--dim:#9a96a3;
+        --paper:#f3ead3;--ink:#1d1b26;--pen:#1f2f9a;
+        --chip:#1fc8b4;--drone:#ff3d8b;--fx:#8a78ff;--gen:#ffd23f;--air:#ff8a2a;--rec:#ff2a2a;
+        --f-label:"Futura","Avenir Next Condensed","Arial Narrow",Arial,sans-serif;
+        --f-hand:"Marker Felt","Chalkboard SE","Comic Sans MS",cursive;
+        --f-osd:"Courier New",ui-monospace,Menlo,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 "Helvetica Neue",Arial,sans-serif;
+       -webkit-user-select:none;user-select:none;touch-action:manipulation}
+  /* linee di scansione VHS + banda di tracking che scorre */
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+       background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.16) 2px 3px)}
+  body::before{content:"";position:fixed;left:0;right:0;top:-20%;height:12%;pointer-events:none;z-index:49;
+       background:linear-gradient(to bottom,transparent,rgba(255,255,255,.035),transparent);animation:track 9s linear infinite}
+  @keyframes track{to{top:110%}}
+  @media (prefers-reduced-motion:reduce){body::before{display:none}}
+
+  header{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;padding:16px;background:var(--body);
+         border-bottom:3px solid #0a0a0c}
+  /* cassetta */
+  /* cassetta in proporzioni reali: 100,4 × 63,8 mm, 1 mm = var(--u) */
+  .tape{--u:3px;position:relative;flex:none;width:calc(var(--u)*100.4);height:calc(var(--u)*63.8);
+        background:linear-gradient(#34333a,#26252b);border-radius:calc(var(--u)*2.2);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 3px 0 #0a0a0c}
+  .tape .scr{position:absolute;width:calc(var(--u)*3);height:calc(var(--u)*3);margin:calc(var(--u)*-1.5) 0 0 calc(var(--u)*-1.5);
+        border-radius:50%;background:radial-gradient(circle,#15141a 0 22%,#8f8b95 25% 60%,#4b4952 64%)}
+  .lbl{position:absolute;left:calc(var(--u)*6.5);right:calc(var(--u)*6.5);top:calc(var(--u)*4);height:calc(var(--u)*44);
+       background:var(--paper);border-radius:calc(var(--u)*1.2);color:var(--ink);overflow:hidden}
+  .lbl .row{position:absolute;left:calc(var(--u)*3);right:calc(var(--u)*3);top:calc(var(--u)*1.5);height:calc(var(--u)*9);
+       display:flex;align-items:flex-end;gap:calc(var(--u)*2.5);border-bottom:1px solid #cdbf9f;padding-bottom:2px}
+  .lbl .side{font:italic 900 calc(var(--u)*6.5)/1 var(--f-label)}
+  h1{font:400 calc(var(--u)*8)/1 var(--f-hand);margin:0;color:var(--pen);transform:rotate(-1.5deg)}
+  .lbl .ver{margin-left:auto;font:calc(var(--u)*3.2)/1 var(--f-osd);color:#6b6358}
+  .lbl .stripes{position:absolute;left:0;right:0;top:calc(var(--u)*33.5);height:calc(var(--u)*6);
+       background:linear-gradient(to bottom,var(--drone) 0 25%,var(--gen) 25% 50%,var(--chip) 50% 75%,var(--fx) 75%)}
+  /* finestra: perni delle bobine a 42,5 mm di distanza */
+  .win{position:absolute;left:calc(var(--u)*21.7);width:calc(var(--u)*57);top:calc(var(--u)*17.5);height:calc(var(--u)*17);
+       background:#141317;border-radius:calc(var(--u)*2);overflow:hidden;box-shadow:inset 0 0 0 1px #000}
+  .win .pack{position:absolute;top:50%;border-radius:50%;background:#4a3a2a;transform:translate(-50%,-50%)}
+  .win .pack.l{left:calc(var(--u)*7.25);width:calc(var(--u)*22);height:calc(var(--u)*22)}
+  .win .pack.r{left:calc(var(--u)*49.75);width:calc(var(--u)*15);height:calc(var(--u)*15)}
+  .reel{position:absolute;top:50%;width:calc(var(--u)*11);height:calc(var(--u)*11);margin:calc(var(--u)*-5.5) 0 0 calc(var(--u)*-5.5);border-radius:50%;
+        background:radial-gradient(circle,#141317 0 30%,transparent 32%),repeating-conic-gradient(#e8e2d0 0 22deg,#4a3a2a 22deg 60deg)}
+  .reel.l{left:calc(var(--u)*7.25)} .reel.r{left:calc(var(--u)*49.75)}
+  body.running .reel{animation:spin 1.6s linear infinite}
+  @keyframes spin{to{transform:rotate(-360deg)}}
+  /* parte bassa trapezoidale con i fori per testina e capstan */
+  .tape .head{position:absolute;left:calc(var(--u)*14);right:calc(var(--u)*14);bottom:0;height:calc(var(--u)*11.5);
+       background:#1f1e23;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%)}
+  .tape .head i{position:absolute;bottom:calc(var(--u)*2);width:calc(var(--u)*3);height:calc(var(--u)*3);background:#0a0a0c;border-radius:50%}
+  .tape .head i:nth-child(1){left:18%} .tape .head i:nth-child(2){right:18%}
+  .tape .head i:nth-child(3){left:50%;width:calc(var(--u)*9);margin-left:calc(var(--u)*-4.5);border-radius:1px;height:calc(var(--u)*3.5)}
+
+  .deck{display:flex;flex-direction:column;gap:8px;flex:0 1 auto;min-width:260px}
+  .ctl{gap:6px}
+  /* televisore: stessa altezza della cassetta */
+  .tv{flex:1 1 300px;min-width:260px;height:calc(3px * 63.8);background:linear-gradient(#2d2c33,#1f1e23);border-radius:12px;padding:10px;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 #0a0a0c}
+  .tv .scr{position:relative;width:100%;height:100%;overflow:hidden;background:#000;border-radius:18px / 24px;
+      box-shadow:inset 0 0 0 2px #0a0a0c}
+  .tv canvas{display:block;width:100%;height:100%}
+  .tv .scr::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+      background:linear-gradient(135deg,rgba(255,255,255,.09),transparent 35%);box-shadow:inset 0 0 22px rgba(0,0,0,.85)}
+  .tv .osd{position:absolute;top:9px;left:14px;z-index:1;font:700 12px var(--f-osd);letter-spacing:1px;color:#fff;
+      text-shadow:1px 0 rgba(255,40,100,.6),-1px 0 rgba(0,220,255,.6)}
+  .tv .osd.r{left:auto;right:14px}
+  .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .ctl label{font:italic 700 10px var(--f-label);text-transform:uppercase;letter-spacing:1px;color:var(--dim)}
+  /* tasti da piastra */
+  button{cursor:pointer;color:var(--fg);font:700 10px var(--f-label);text-transform:uppercase;letter-spacing:.7px;
+         padding:6px 9px;border:1px solid #0c0c0e;border-radius:3px;background:linear-gradient(#4a4850,#2f2e34);
+         box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 3px 0 #0a0a0c}
+  button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #0a0a0c}
+  button.on{background:var(--gen);color:var(--ink)}
+  #start{font-size:12px;padding:8px 14px}
+  #start.running{color:var(--chip);text-shadow:0 0 6px var(--chip)}
+  #stop{font-size:12px;padding:8px 14px;background:linear-gradient(#d23a2c,#9c2318);color:#fff}
+  #stop.hit{background:#fff;color:var(--rec)}
+  select,input{background:#0e0e11;color:var(--fg);border:1px solid var(--line);border-radius:2px;padding:4px 6px;
+         font:700 11px var(--f-osd)}
+  #seed{width:84px}
+
+  /* barra di stato come l'OSD di un videoregistratore */
+  #status{display:flex;flex-wrap:wrap;gap:6px 24px;padding:8px 16px;background:#08080a;border-bottom:1px solid var(--line);
+          font:700 13px var(--f-osd);text-transform:uppercase;letter-spacing:1px;color:#fff;
+          text-shadow:1px 0 rgba(255,40,100,.55),-1px 0 rgba(0,220,255,.55)}
+  #status b{font-weight:700}
+  #mon{color:var(--chip)}
+  #hint{display:none;color:var(--gen)}
+
+  h2{font:italic 700 12px var(--f-label);text-transform:uppercase;letter-spacing:1.2px;color:var(--dim);margin:0 0 10px}
+  main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:20px;padding:16px}
+  @media (max-width:820px){main{grid-template-columns:1fr}}
+
+  /* pad: tasti di plastica con la striscia colorata del gruppo */
+  #pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  main > section{min-width:0}
+  .pad{--c:var(--dim);aspect-ratio:1;border-radius:4px;position:relative;cursor:pointer;
+       display:flex;flex-direction:column;justify-content:flex-end;padding:8px 8px 12px;
+       background:linear-gradient(#36353c,#25242a);border:1px solid #0c0c0e;
+       box-shadow:inset 0 -6px 0 var(--c),inset 0 1px 0 rgba(255,255,255,.1),0 3px 0 #0a0a0c;transition:background .3s}
+  .pad.chip{--c:var(--chip)} .pad.drone{--c:var(--drone)} .pad.gen{--c:var(--gen)} .pad.air{--c:var(--air)}
+  .pad .num{position:absolute;top:6px;left:8px;font:700 11px var(--f-osd);color:var(--dim)}
+  .pad .gp{position:absolute;top:6px;right:8px;font-size:11px;color:var(--dim)}
+  .pad .nm{font:italic 700 13px/1.1 var(--f-label);overflow-wrap:anywhere;text-transform:uppercase;letter-spacing:.5px}
+  .pad .key{font:11px var(--f-osd);color:var(--dim)}
+  .pad::before{content:"";position:absolute;top:9px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#3d1414}
+  .pad.active::before{background:var(--rec);box-shadow:0 0 8px var(--rec)}
+  .pad.flash,.pad.held{transition:none;background:var(--c)}
+  .pad.flash *,.pad.held *{color:var(--ink)}
+  .hint{color:var(--dim);font-size:12px;margin:10px 0 0}
+
+  /* parametri: cartoncini con la fascia colorata */
+  #params{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;align-content:start}
+  .grp{--c:var(--paper);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 12px 12px;overflow:hidden}
+  .grp.fx{--c:var(--fx)} .grp.chip{--c:var(--chip)} .grp.drone{--c:var(--drone)} .grp.gen{--c:var(--gen)} .grp.air{--c:var(--air)}
+  .sub.fx{--c:var(--fx)} .sub.chip{--c:var(--chip)} .sub.drone{--c:var(--drone)} .sub.gen{--c:var(--gen)} .sub.air{--c:var(--air)}
+  .sub + .sub h2{margin-top:14px}
+  .grp h2{margin:0 -12px 10px;padding:6px 12px;background:var(--c);color:var(--ink);font-size:13px}
+  .prm{padding:5px 6px;border-radius:3px;margin:0 -6px}
+  .prm .top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px}
+  /* etichetta su una riga sola: se non ci sta si accorcia con "…", il badge della manopola resta visibile */
+  .prm .lb{display:flex;align-items:center;min-width:0;flex:1;white-space:nowrap}
+  .prm .lt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .prm .ccb{flex:none;white-space:nowrap}
+  /* display LCD: il valore si può scrivere */
+  .prm .val{width:calc(9.6ch + 10px);flex:none;font:700 11px var(--f-osd);color:var(--c);text-align:right;padding:1px 5px;
+            background:#0b0d0c;border:1px solid #000;border-radius:2px;box-shadow:inset 0 1px 3px #000,0 1px 0 #ffffff14;
+            text-shadow:0 0 4px var(--c);outline:none;cursor:text;-webkit-user-select:text;user-select:text}
+  .prm .val:hover{border-color:var(--line)}
+  .prm.editing .val{color:var(--ink);background:var(--c);text-shadow:none}
+  .layers{margin-top:5px;font:700 10px var(--f-osd);color:var(--dim);display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+  .layers button{font:700 10px var(--f-osd);padding:1px 5px;border:1px solid var(--line);border-radius:2px;color:var(--dim);
+       background:#0b0d0c;cursor:pointer;box-shadow:0 2px 0 #000;position:relative;top:0}
+  .layers button:hover{border-color:var(--c);color:var(--fg)}
+  .layers button:active{top:2px;box-shadow:none}
+  .layers button.on{background:var(--c);border-color:var(--c);color:var(--ink)}
+  .layers button:not(.on){text-decoration:line-through}
+  .prm .cc{font:700 10px var(--f-osd);color:var(--ink);background:var(--c);border-radius:2px;padding:0 4px;margin-left:4px}
+  /* fader da mixer/hi-fi anni '90: fessura incassata con tacche, cursore squadrato grigio con la riga colorata */
+  .prm input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:4px 0 0;padding:0;border:none;cursor:pointer;
+       background:repeating-linear-gradient(to right,#55525c 0 1px,transparent 1px 10%) 0 0/100% 4px no-repeat,
+                  repeating-linear-gradient(to right,#55525c 0 1px,transparent 1px 10%) 0 100%/100% 4px no-repeat}
+  .prm input[type=range]:focus{outline:none}
+  .prm input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:1px;background:#08080a;
+       border-top:1px solid #000;border-bottom:1px solid #ffffff1f;box-shadow:inset 0 1px 2px #000}
+  .prm input[type=range]::-moz-range-track{height:6px;border-radius:1px;background:#08080a;border-bottom:1px solid #ffffff1f}
+  .prm input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:20px;margin-top:-8px;border-radius:2px;
+       border:1px solid #0a0a0c;box-shadow:0 2px 2px #000a,inset 0 1px 0 #fff8;
+       background:linear-gradient(to right,transparent 6px,var(--c) 6px 8px,transparent 8px),
+                  repeating-linear-gradient(to bottom,#c9c6cf 0 2px,#8f8c96 2px 3px)}
+  .prm input[type=range]::-moz-range-thumb{width:14px;height:20px;border-radius:2px;border:1px solid #0a0a0c;box-shadow:0 2px 2px #000a;
+       background:linear-gradient(to right,transparent 6px,var(--c) 6px 8px,transparent 8px),
+                  repeating-linear-gradient(to bottom,#c9c6cf 0 2px,#8f8c96 2px 3px)}
+  .prm input[type=range]:active::-webkit-slider-thumb{filter:brightness(1.15)}
+  .prm .bar{height:2px;background:var(--line)}
+  .prm .bar i{display:block;height:100%;background:var(--c);opacity:.8}
+  body.learn .prm{cursor:crosshair;outline:1px dashed var(--line)}
+  body.learn .prm.target{outline:2px solid var(--gen);background:#2a2617}
+  #maps{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  td{padding:4px 6px;border-bottom:1px solid var(--line)} td:first-child{color:var(--dim);white-space:nowrap;font-family:var(--f-osd)}
+</style>
+</head>
+<body>
+<header>
+  <div class="tape">
+    <i class="scr" style="left:calc(var(--u)*3.2);top:calc(var(--u)*3.2)"></i><i class="scr" style="right:calc(var(--u)*1.7);top:calc(var(--u)*3.2)"></i>
+    <div class="lbl">
+      <div class="row"><span class="side">A</span><h1>synthapp</h1><span class="ver">0.9 · casualità</span></div>
+      <div class="stripes"></div>
+    </div>
+    <div class="win"><i class="pack l"></i><i class="pack r"></i><i class="reel l"></i><i class="reel r"></i></div>
+    <div class="head"><i></i><i></i><i></i></div>
+    <i class="scr" style="left:calc(var(--u)*3.2);bottom:calc(var(--u)*1.7)"></i><i class="scr" style="right:calc(var(--u)*1.7);bottom:calc(var(--u)*1.7)"></i>
+  </div>
+  <div class="deck">
+  <div class="ctl">
+    <button id="start">▶ Avvia audio</button>
+    <button id="stop" title="Ferma tutto (Esc · pad 16 · tasto PS)">■ Stop</button>
+  </div>
+  <div class="ctl">
+    <label>Tonica</label><select id="tonic"></select>
+    <label>Scala</label><select id="scale"></select>
+    <label>Ottava</label><select id="oct"></select>
+    <label>Filtro</label><select id="ftype"><option value="none">Nessuno</option><option value="lowpass">Passa-basso</option><option value="highpass">Passa-alto</option><option value="bandpass">Passa-banda</option></select>
+  </div>
+  <div class="ctl">
+    <label>Seed</label><input id="seed" type="number" min="0" max="99999"><button id="reseed" title="Nuovo seed">🎲</button>
+    <button id="learn">MIDI Learn</button>
+    <button id="resetmap">Mappatura default</button>
+    <button id="resetpar">Suono default</button>
+  </div>
+  </div>
+  <div class="tv"><div class="scr"><canvas id="viz"></canvas><span class="osd" id="osd-l"></span><span class="osd r" id="osd-r"></span></div></div>
+</header>
+<div id="status">
+  <span>MIDI: <b id="st-midi">–</b></span>
+  <span>Joypad: <b id="st-gp">premi un tasto del pad PS4 per collegarlo</b></span>
+  <span id="hint">Premi “Avvia audio” prima di suonare</span>
+  <span id="mon"></span>
+</div>
+<main>
+  <section>
+    <h2>Pad · MPD218 banco A (note 36–51) — banchi B/C: stessi pad, +1/+2 ottave</h2>
+    <div id="pads"></div>
+    <p class="hint">Tastiera del computer: righe 1-4 / Q-R / A-F / Z-V (come i pad, dall'alto in basso).<br>
+    Sciame (pad 12 / tasto R) e Roarpusher (pad 8 / tasto F): attivi finché li tieni premuti. Aftertouch dei pad → apre il filtro.<br>
+    In <b>Auto</b> i pad Nota, Arpeggio, Cassa, Rullante, Basso, Blip e Corsa non suonano: accendono e spengono quello strumento (come i tasti sotto Casualità).</p>
+  </section>
+  <section id="params"></section>
+  <section id="maps">
+    <div class="grp"><h2>Joypad PS4</h2><table>
+      <tr><td>✕ ○ □ △</td><td>Nota · Arpeggio · Cassa · Rullante</td></tr>
+      <tr><td>Touchpad (click)</td><td>Basso (stile Moog)</td></tr>
+      <tr><td>Croce ← / →</td><td>Corsa / Blip</td></tr>
+      <tr><td>Croce ↑ / ↓</td><td>Ottava su / giù</td></tr>
+      <tr><td>L1 / R1</td><td>Drone on-off / Drone +</td></tr>
+      <tr><td>L3 / R3 (click stick)</td><td>Drone − / Muta drone</td></tr>
+      <tr><td>Share / Options</td><td>Roarpusher (tieni premuto) / Auto (generativo)</td></tr>
+      <tr><td>PS</td><td>Stop</td></tr>
+      <tr><td>Stick sinistro</td><td>↔ cutoff · ↕ risonanza</td></tr>
+      <tr><td>Stick destro</td><td>↔ pitch bend ±2 st · ↑ bitcrush</td></tr>
+      <tr><td>L2 (analogico)</td><td>Sciame: apre lo spread del drone</td></tr>
+      <tr><td>R2 (analogico)</td><td>Wash: più feedback del delay e riverbero</td></tr>
+    </table></div>
+    <div class="grp"><h2>MPD218 manopole (banco A / B / C)</h2><table id="knobmap"></table>
+      <p class="hint">Se una manopola non risponde, guarda il monitor MIDI in alto: usa MIDI Learn → clicca un parametro → gira la manopola.</p></div>
+  </section>
+</main>
+
+<!-- ===================== AUDIO WORKLET (motori di sintesi) ===================== -->
+<script id="worklet" type="text/plain">
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+// --- Motore 8-bit: pulse (duty), wave 4-bit a 32 campioni, rumore LFSR (15/7 bit) ---
+class Chip extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.v = []; this.hold = 1; this.bits = 16; this.bend = 0; this.hc = 0; this.hl = 0; this.hr = 0;
+    this.port.onmessage = e => {
+      const d = e.data;
+      if (d.type === 'note') {
+        if (this.v.length >= 32) this.v.shift();
+        this.v.push({ k: d.kind, n: d.note, arp: d.arp || [0], ar: d.arpRate || 0, sw: d.sweep || 0,
+          du: d.duty || 0.5, vel: d.vel, dec: Math.max(0.02, d.decay), pan: d.pan || 0, t: 0, ph: 0,
+          l: 0x7fff, sh: !!d.short, acc: 0, o: 1, tab: d.table, f0: d.f0, f1: d.f1, nr: d.nr, st: d.at ? Math.round(d.at * sampleRate) : 0, dead: false });
+      } else if (d.type === 'set') Object.assign(this, d.v);
+      else if (d.type === 'panic') this.v = [];
+    };
+  }
+  lfsr(v) {   // registro a scorrimento del rumore Game Boy (15 bit, o 7 bit in modalità short)
+    const b = (v.l ^ (v.l >> 1)) & 1;
+    v.l = (v.l >> 1) | (b << 14);
+    if (v.sh) v.l = (v.l & ~0x40) | (b << 6);
+    v.o = (v.l & 1) ? -1 : 1;
+  }
+  process(_, outs) {
+    const L = outs[0][0], R = outs[0][1], n = L.length, dt = 1 / sampleRate;
+    L.fill(0); R.fill(0);
+    for (const v of this.v) {
+      let i0 = 0;                                          // nota programmata: parte al campione esatto
+      if (v.st) { const off = v.st - currentFrame; if (off >= n) continue; if (off > 0) i0 = off; v.st = 0; }
+      const step = v.ar > 0 ? v.arp[Math.floor(v.t * v.ar) % v.arp.length] : v.arp[0];
+      const f = Math.min(sampleRate * 0.45, mtof(v.n + step + v.sw * v.t + this.bend));
+      const inc = f * dt, gl = Math.min(1, 1 - v.pan), gr = Math.min(1, 1 + v.pan);
+      for (let i = i0; i < n; i++) {
+        const e = 1 - v.t / v.dec;
+        if (e <= 0) { v.dead = true; break; }
+        let amp = Math.ceil(e * 15) / 15 * v.vel;            // inviluppo a 16 gradini, come il Game Boy
+        let s;
+        if (v.k === 'kick') {                                 // cassa: sinusoide a 4 bit con caduta di pitch rapida
+          v.ph += (v.f1 + (v.f0 - v.f1) * Math.exp(-v.t / 0.03)) * dt; if (v.ph >= 1) v.ph -= 1;
+          s = Math.round(Math.sin(6.283185 * v.ph) * 7.5) / 7.5;
+          if (v.t < 0.004) { this.lfsr(v); s += v.o * 0.5; }   // click d'attacco
+          amp = v.vel * Math.exp(-v.t / (v.dec * 0.3)) * 2.2;
+        } else if (v.k === 'snare') {                         // rullante: corpo triangolare + rumore LFSR
+          v.ph += v.f0 * (1 + 0.5 * Math.exp(-v.t / 0.01)) * dt; if (v.ph >= 1) v.ph -= 1;
+          const body = (v.ph < 0.5 ? 4 * v.ph - 1 : 3 - 4 * v.ph) * Math.exp(-v.t / 0.045);
+          v.acc += v.nr * dt; let c = 0;
+          while (v.acc >= 1 && c < 64) { v.acc -= 1; c++; this.lfsr(v); }
+          s = body * 0.8 + v.o * Math.exp(-v.t / (v.dec * 0.3));
+          amp = v.vel * 1.3;
+        } else if (v.k === 'moog') {                          // basso stile Moog: 2 dente di sega + quadra, filtro ladder a 4 poli
+          if (v.y1 === undefined) { v.y1 = v.y2 = v.y3 = v.y4 = 0; v.ph2 = Math.random(); v.ph3 = Math.random(); }
+          v.ph += inc; if (v.ph >= 1) v.ph -= 1;
+          const inc2 = inc * 1.0058;                          // secondo oscillatore stonato di ~10 cent: battimento lento
+          v.ph2 += inc2; if (v.ph2 >= 1) v.ph2 -= 1;
+          v.ph3 += inc; if (v.ph3 >= 1) v.ph3 -= 1;
+          let p3 = v.ph3 + 0.5; if (p3 >= 1) p3 -= 1;
+          const osc = (2 * v.ph - 1 - blep(v.ph, inc)) * 0.5 + (2 * v.ph2 - 1 - blep(v.ph2, inc2)) * 0.5
+                    + ((v.ph3 < 0.5 ? 1 : -1) + blep(v.ph3, inc) - blep(p3, inc)) * 0.35;
+          // profondo e morbido: il filtro si apre piano (niente "pluck"), poca risonanza, saturazione leggera,
+          // più una sinusoide pura sulla fondamentale che dà il peso
+          const sw = Math.min(1, v.t / 0.06);                   // il filtro si apre in ~60 ms
+          const fc = Math.min(sampleRate * 0.2, Math.max(70, f * 1.6) + f * 4 * v.vel * sw * Math.exp(-v.t / 0.6));
+          const g = 1 - Math.exp(-6.283185 * fc / sampleRate), k = 1.2;
+          const x = Math.tanh(osc * 1.3 - k * v.y4);
+          v.y1 += g * (x - v.y1); v.y2 += g * (v.y1 - v.y2); v.y3 += g * (v.y2 - v.y3); v.y4 += g * (v.y3 - v.y4);
+          const sine = Math.sin(6.283185 * v.ph3);
+          s = Math.tanh(v.y4 * (1 + k * 0.5) * 1.5) * 0.65 + sine * 0.75;
+          const att = 1 - Math.exp(-v.t / 0.012);              // attacco morbido (~35 ms per arrivare pieno)
+          amp = v.vel * att * Math.pow(e, 0.8) * 1.3;           // decadimento più lento: nota più tenuta
+        } else if (v.k === 'noise') {
+          v.acc += f * 8 * dt; let c = 0;
+          while (v.acc >= 1 && c < 64) {
+            v.acc -= 1; c++; this.lfsr(v);
+          }
+          s = v.o;
+        } else {
+          v.ph += inc; if (v.ph >= 1) v.ph -= 1;
+          s = v.k === 'wave' ? v.tab[Math.floor(v.ph * 32) & 31] / 7.5 - 1 : (v.ph < v.du ? 1 : -1);
+        }
+        s *= amp * 0.22;
+        L[i] += s * gl; R[i] += s * gr;
+        v.t += dt;
+      }
+    }
+    this.v = this.v.filter(v => !v.dead);
+    if (this.hold > 1 || this.bits < 16) {                    // bitcrusher: sample&hold + bit depth
+      const q = Math.pow(2, this.bits - 1);
+      for (let i = 0; i < n; i++) {
+        if (this.hc <= 0) { this.hc = this.hold; this.hl = Math.round(L[i] * q) / q; this.hr = Math.round(R[i] * q) / q; }
+        this.hc--; L[i] = this.hl; R[i] = this.hr;
+      }
+    }
+    return true;
+  }
+}
+
+// --- Motore drone stile Swarmatron: 8 oscillatori con spread, drift e slew individuali ---
+function blep(t, dt) {
+  if (t < dt) { t /= dt; return t + t - t * t - 1; }
+  if (t > 1 - dt) { t = (t - 1) / dt; return t * t + t + t + 1; }
+  return 0;
+}
+class Drone extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.vs = [];
+    for (let i = 0; i < 8; i++) {
+      const pos = i / 7 * 2 - 1;
+      this.vs.push({ ph: Math.random(), cur: 36, tgt: 36, pos: pos + (Math.random() - 0.5) * 0.15,
+        sk: 0.4 + Math.random() * 1.2, dr: 0, drT: 0, cnt: 0, pan: pos * 0.8 });
+    }
+    this.gate = 0; this.a = 0; this.spread = 0.25; this.drift = 0.3; this.slew = 1; this.shape = 0; this.bend = 0;
+    this.init = false; this.env = new Float32Array(128);
+    this.port.onmessage = e => {
+      const d = e.data;
+      if (d.type === 'set') Object.assign(this, d.v);
+      else if (d.type === 'targets') {
+        d.notes.forEach((m, i) => { this.vs[i].tgt = m; if (!this.init) this.vs[i].cur = m; });
+        this.init = true;
+      } else if (d.type === 'gate') this.gate = d.on ? 1 : 0;
+      else if (d.type === 'kill') { this.gate = 0; this.a = 0; }
+    };
+  }
+  process(_, outs) {
+    const L = outs[0][0], R = outs[0][1], n = L.length, sr = sampleRate, bt = n / sr;
+    L.fill(0); R.fill(0);
+    if (this.a < 1e-4 && !this.gate) { this.a = 0; return true; }
+    if (this.env.length !== n) this.env = new Float32Array(n);
+    const env = this.env, ka = 1 - Math.exp(-1 / (sr * (this.gate ? 1.5 : 3)));
+    for (let i = 0; i < n; i++) { this.a += (this.gate - this.a) * ka; env[i] = this.a; }
+    const spreadSt = 24 * this.spread * this.spread, driftSt = this.drift * 0.6, sh = this.shape;
+    for (const v of this.vs) {
+      const tau = Math.max(0.005, this.slew * v.sk);
+      v.cur += (v.tgt - v.cur) * (1 - Math.exp(-bt / tau));
+      v.cnt -= bt;
+      if (v.cnt <= 0) { v.cnt = 0.3 + Math.random() * 1.5; v.drT = Math.random() * 2 - 1; }
+      v.dr += (v.drT - v.dr) * (1 - Math.exp(-bt / 0.8));
+      const m = v.cur + v.pos * spreadSt + v.dr * driftSt + this.bend;
+      const dt = 440 * Math.pow(2, (m - 69) / 12) / sr;
+      const gl = Math.sqrt(0.5 * (1 - v.pan)), gr = Math.sqrt(0.5 * (1 + v.pan));
+      for (let i = 0; i < n; i++) {
+        v.ph += dt; if (v.ph >= 1) v.ph -= 1;
+        const p = v.ph; let p2 = p + 0.5; if (p2 >= 1) p2 -= 1;
+        const saw = 2 * p - 1 - blep(p, dt);
+        const sq = (p < 0.5 ? 1 : -1) + blep(p, dt) - blep(p2, dt);
+        const s = (saw * (1 - sh) + sq * sh) * env[i] * 0.09;
+        L[i] += s * gl; R[i] += s * gr;
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('chip', Chip);
+registerProcessor('drone', Drone);
+
+// --- Roarpusher: ripetitore stile Beat Repeat che accelera (1/8 → 1/16 → 1/32 → 1/64) e sale di tono,
+//     passato in una catena stile Roar: saturazione/wavefolder → filtro risonante che si apre → feedback ---
+class Pusher extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    const sr = sampleRate;
+    this.cap = [new Float32Array(sr * 2), new Float32Array(sr * 2)];   // fetta catturata
+    this.fbb = [new Float32Array(sr * 2), new Float32Array(sr * 2)];   // linea di feedback
+    this.fbW = 0; this.fbD = 4096;
+    this.on = false; this.w = 0; this.t = 0; this.rec = 0; this.Ls = 1; this.rp = 0; this.off = 0; this.vel = 1; this.tail = 0;
+    this.drive = 0.5; this.rise = 2; this.pitch = 5; this.fb = 0.35;
+    this.modRate = 1.5; this.modShape = 0; this.modDepth = 0.3; this.envAmt = 0.3;   // modulazione stile Roar
+    this.lph = 0; this.shv = 0; this.lfo = 0; this.ef = 0;
+    this.f = [{a:0, b:0}, {a:0, b:0}];
+    this.port.onmessage = e => {
+      const d = e.data;
+      if (d.type === 'set') Object.assign(this, d.v);
+      else if (d.type === 'on') {
+        this.on = true; this.t = 0; this.rec = 0; this.rp = 0; this.off = 0; this.vel = d.vel; this.tail = sampleRate * 8;
+        this.Ls = Math.max(256, Math.min(this.cap[0].length, Math.round(d.grid * sampleRate)));
+        this.fbD = Math.max(64, Math.round(this.Ls * 0.75));
+      } else if (d.type === 'off') this.on = false;
+      else if (d.type === 'kill') { this.on = false; this.w = 0; this.tail = 0; this.fbb.forEach(b => b.fill(0)); this.f.forEach(x => { x.a = x.b = 0; }); }
+    };
+  }
+  // la ripetizione parte dall'attacco più forte della fetta catturata, così anche le fette corte (1/64) hanno suono
+  findOnset() {
+    const a = this.cap[0], b = this.cap[1], N = this.Ls; let pk = 0;
+    for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(a[i]), Math.abs(b[i]));
+    this.off = 0; if (pk < 1e-4) return;
+    for (let i = 0; i < N; i++) if (Math.abs(a[i]) > pk * 0.3 || Math.abs(b[i]) > pk * 0.3) { this.off = Math.max(0, i - 32); break; }
+  }
+  process(ins, outs) {
+    const inp = ins[0], oL = outs[0][0], oR = outs[0][1], n = oL.length, sr = sampleRate;
+    const iL = inp && inp[0] ? inp[0] : null, iR = inp && inp[1] ? inp[1] : iL;
+    if (!this.on && this.w < 1e-4 && this.tail <= 0) {          // a riposo: passa il segnale com'è
+      if (iL) { oL.set(iL); oR.set(iR); } else { oL.fill(0); oR.fill(0); }
+      return true;
+    }
+    if (!this.on) this.tail -= n;
+    const repeating = this.on && this.rec >= this.Ls;
+    if (repeating) this.t += n / sr;
+    const pr = Math.min(1, this.t / this.rise);                    // avanzamento della "spinta" 0 → 1
+    const lvl = Math.min(3, Math.floor(pr * 4)), Lc = Math.max(32, this.Ls >> lvl);
+    const rate = Math.pow(2, this.pitch * pr / 12);
+    const vel = 0.5 + 0.5 * this.vel;
+    // LFO (sinusoide / quadra / casuale S&H) + inseguitore d'inviluppo: muovono filtro e drive, come la matrice di Roar
+    this.lph += this.modRate * n / sr;
+    if (this.lph >= 1) { this.lph -= Math.floor(this.lph); this.shv = Math.random() * 2 - 1; }
+    const raw = this.modShape < 1 / 3 ? Math.sin(2 * Math.PI * this.lph) : this.modShape < 2 / 3 ? (this.lph < 0.5 ? 1 : -1) : this.shv;
+    this.lfo += (raw - this.lfo) * (1 - Math.exp(-n / sr / 0.008));
+    const lfo = this.lfo * this.modDepth, envM = Math.min(1, this.ef * 6) * this.envAmt;
+    const g = Math.max(1, (1 + this.drive * this.drive * 24 * (0.35 + 0.65 * pr) * vel) * (1 + 0.6 * lfo)), fold = this.drive * 0.55;
+    const norm = 0.55 / (1 + this.drive * 0.6);
+    const fc = Math.max(60, Math.min(0.45 * sr, 450 * Math.pow(18, pr) * (0.7 + 0.3 * vel) * Math.pow(2, lfo * 2.5 + envM * 4)));
+    const G = Math.tan(Math.PI * fc / sr), k = 0.7, a1 = 1 / (1 + G * (G + k)), a2 = G * a1, a3 = G * a2;
+    const kw = 1 - Math.exp(-1 / (sr * 0.004)), wt = repeating ? 1 : 0, fbg = this.fb * 0.88, fade = 48;
+    const capN = this.cap[0].length, fbN = this.fbb[0].length;
+    for (let i = 0; i < n; i++) {
+      this.w += (wt - this.w) * kw;
+      const xL = iL ? iL[i] : 0, xR = iR ? iR[i] : 0;
+      if (this.on && this.rec < this.Ls) {
+        this.cap[0][this.rec] = xL; this.cap[1][this.rec] = xR;
+        if (++this.rec === this.Ls) this.findOnset();
+      }
+      // lettura della fetta con gate morbido ai bordi (niente click)
+      const ip = Math.floor(this.rp), fr = this.rp - ip, Ls = this.Ls;
+      const i0 = (this.off + ip) % Ls, i1 = (this.off + (ip + 1 >= Lc ? 0 : ip + 1)) % Ls;
+      const env = Math.min(1, this.rp / fade, (Lc - this.rp) / fade) * this.w;
+      this.rp += rate; if (this.rp >= Lc) this.rp -= Lc * Math.floor(this.rp / Lc);
+      const rd = (this.fbW - this.fbD + fbN) % fbN;
+      for (let c = 0; c < 2; c++) {
+        const cap = this.cap[c], j0 = Math.min(i0, capN - 1), j1 = Math.min(i1, capN - 1);
+        let y = (cap[j0] * (1 - fr) + cap[j1] * fr) * env;
+        if (c === 0) { const ay = Math.abs(y); this.ef += (ay - this.ef) * (ay > this.ef ? 0.007 : 0.00026); }
+        const xa = y * g;                                           // Roar: saturazione + wavefolder
+        y = (Math.tanh(xa) * (1 - fold) + Math.sin(xa) * fold) * norm;
+        const st = this.f[c], v3 = y - st.b, v1 = a1 * st.a + a2 * v3, v2 = st.b + a2 * st.a + a3 * v3;
+        st.a = 2 * v1 - st.a; st.b = 2 * v2 - st.b;
+        y = v2 + 0.6 * v1;                                          // passa-basso + picco risonante
+        const fbb = this.fbb[c], d = fbb[rd];
+        y += d * fbg;
+        fbb[this.fbW] = Math.tanh(y);
+        const out = (c ? xR : xL) * (1 - this.w) + y * 0.6;
+        if (c) oR[i] = out; else oL[i] = out;
+      }
+      this.fbW = (this.fbW + 1) % fbN;
+    }
+    return true;
+  }
+}
+registerProcessor('pusher', Pusher);
+</script>
+
+<!-- ===================== APP ===================== -->
+<script>
+const $ = s => document.querySelector(s);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+
+// ---------- Teoria ----------
+const NOTE_NAMES = ['Do','Do#','Re','Mib','Mi','Fa','Fa#','Sol','Lab','La','Sib','Si'];
+const SCALES = {
+  'Maggiore':[0,2,4,5,7,9,11], 'Minore naturale':[0,2,3,5,7,8,10], 'Minore armonica':[0,2,3,5,7,8,11],
+  'Dorica':[0,2,3,5,7,9,10], 'Frigia':[0,1,3,5,7,8,10], 'Lidia':[0,2,4,6,7,9,11], 'Misolidia':[0,2,4,5,7,9,10],
+  'Pentatonica maggiore':[0,2,4,7,9], 'Pentatonica minore':[0,3,5,7,10], 'Blues':[0,3,5,6,7,10], 'Esatonale':[0,2,4,6,8,10]
+};
+
+// ---------- Parametri ----------
+const cutoffHz = v => 40 * Math.pow(450, v);
+const delaySec = v => 0.04 + v * v * 1.16;
+const dutyOf = v => [0.125, 0.25, 0.5, 0.75][Math.min(3, Math.floor(v * 4))];
+const decaySec = v => 0.04 + v * v * 2.5;
+const arpHz = v => 4 + v * v * 44;
+const slewSec = v => 0.01 + v * v * 8;
+const bpm = v => 50 + v * 150;
+const pct = v => Math.round(v * 100) + '%';
+
+const GROUPS = {fx:'Filtro e FX', chip:'8-bit', air:'Roarpusher', drone:'Drone', gen:'Generativo'};
+const riseSec = v => 0.5 + v * v * 7.5;
+const modHz = v => 0.2 * Math.pow(80, v);
+const PDEF = [
+  {id:'cutoff',label:'Cutoff',g:'fx',d:0.75,fmt:v=>Math.round(cutoffHz(v))+' Hz'},
+  {id:'res',label:'Risonanza',g:'fx',d:0.2},
+  {id:'drive',label:'Drive',g:'fx',d:0.15},
+  {id:'delayMix',label:'Delay',g:'fx',d:0.2},
+  {id:'delayTime',label:'Tempo delay',g:'fx',d:0.35,fmt:v=>delaySec(v).toFixed(2)+' s'},
+  {id:'delayFb',label:'Fb delay',g:'fx',d:0.35},
+  {id:'reverb',label:'Riverbero',g:'fx',d:0.3},
+  {id:'master',label:'Volume',g:'fx',d:0.8},
+  {id:'chipLvl',label:'Livello 8-bit',g:'chip',d:0.7},
+  {id:'duty',label:'Duty',g:'chip',d:0.5,fmt:v=>(dutyOf(v)*100)+'%'},
+  {id:'crush',label:'Bitcrush',g:'chip',d:0},
+  {id:'decay',label:'Decay',g:'chip',d:0.35,fmt:v=>decaySec(v).toFixed(2)+' s'},
+  {id:'arpRate',label:'Vel. arpeggio',g:'chip',d:0.5,fmt:v=>arpHz(v).toFixed(0)+' Hz'},
+  {id:'apDrive',label:'Drive (Roar)',g:'air',d:0.5},
+  {id:'apRise',label:'Accelerazione',g:'air',d:0.35,fmt:v=>'in '+riseSec(v).toFixed(1)+' s'},
+  {id:'apPitch',label:'Salita di tono',g:'air',d:0.4,fmt:v=>'+'+Math.round(v*12)+' st'},
+  {id:'apFb',label:'Feedback',g:'air',d:0.35},
+  {id:'apModRate',label:'Velocità LFO',g:'air',d:0.45,fmt:v=>modHz(v).toFixed(1)+' Hz'},
+  {id:'apModShape',label:'Forma LFO',g:'air',d:0,fmt:v=>v<1/3?'sinusoide':v<2/3?'quadra':'casuale'},
+  {id:'apModDepth',label:'LFO → filtro/drive',g:'air',d:0.3},
+  {id:'apEnv',label:'Inviluppo → filtro',g:'air',d:0.3},
+  {id:'droneLvl',label:'Livello drone',g:'drone',d:0.6},
+  {id:'spread',label:'Spread',g:'drone',d:0.25,fmt:v=>'±'+(24*v*v).toFixed(1)+' st'},
+  {id:'drift',label:'Drift',g:'drone',d:0.3},
+  {id:'slew',label:'Slew',g:'drone',d:0.4,fmt:v=>slewSec(v).toFixed(2)+' s'},
+  {id:'shape',label:'Saw→quadra',g:'drone',d:0},
+  {id:'randomness',label:'Casualità',g:'gen',d:0.5,fmt:pct},
+  {id:'tempo',label:'Tempo auto',g:'gen',d:0.4,fmt:v=>Math.round(bpm(v))+' bpm'},
+];
+const PBYID = Object.fromEntries(PDEF.map(p => [p.id, p]));
+
+// MPD218 preset di fabbrica: manopole banco A = CC 3,9,12,13,14,15 · B = 16–21 · C = 22–27
+const KNOB_CC = {A:[3,9,12,13,14,15], B:[16,17,18,19,20,21], C:[22,23,24,25,26,27]};
+const MAP_VERSION = 2;   // cambia quando cambia la mappatura di default
+const DEFAULT_CC = {
+  3:'cutoff', 9:'res', 12:'drive', 13:'delayMix', 14:'delayTime', 15:'delayFb',          // A: filtro + delay
+  16:'chipLvl', 17:'duty', 18:'crush', 19:'decay', 20:'arpRate', 21:'randomness',         // B: 8-bit + casualità
+  22:'droneLvl', 23:'spread', 24:'drift', 25:'slew', 26:'shape', 27:'tempo'              // C: drone + tempo auto
+};
+
+const P = {}; const MOD = {};
+let ccMap = {...DEFAULT_CC};
+// 'Nessuno' = passa-tutto: il filtro lascia passare tutte le frequenze invariate (Cutoff e Risonanza non agiscono)
+const biqType = () => S.ftype === 'none' ? 'allpass' : S.ftype;
+const S = {at:0, tonic:9, scale:'Minore naturale', octave:4, ftype:'none', lastStep:0, droneOn:false,
+           droneMode:'unison', droneStep:0, auto:false, bend:0, table:null, timers:[]};
+
+// ---------- Seed / random ----------
+let seed = 0, rnd = Math.random;
+function setSeed(s) {
+  seed = (s >>> 0) % 100000; let a = seed + 1;
+  rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  $('#seed').value = seed; save();
+}
+
+// ---------- Persistenza ----------
+let saveT;
+function save() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => localStorage.setItem('synthapp_casualita', JSON.stringify(
+    {P, ccMap, mapVer:MAP_VERSION, tonic:S.tonic, scale:S.scale, octave:S.octave, ftype:S.ftype, ftypeVer:2, seed, layers:S.layers})), 300);
+}
+function load() {
+  PDEF.forEach(p => P[p.id] = p.d);
+  try {
+    const d = JSON.parse(localStorage.getItem('synthapp_casualita') || localStorage.getItem('synthapp_roarpusher') || 'null');
+    if (d) {
+      Object.assign(P, d.P || {}); if (d.ccMap && d.mapVer === MAP_VERSION) ccMap = d.ccMap;
+      if (d.tonic != null) S.tonic = d.tonic; if (SCALES[d.scale]) S.scale = d.scale;
+      if (d.octave) S.octave = d.octave; if (d.ftype && d.ftypeVer === 2) S.ftype = d.ftype;   // salvataggi precedenti: si riparte da 'Nessuno'
+      if (d.seed != null) seed = d.seed;
+      if (d.layers) Object.assign(S.layers, d.layers);
+    }
+  } catch (e) {}
+}
+
+// ---------- Audio ----------
+let ctx = null, chip = null, drone = null, pusher = null; const N = {};
+function makeIR(sec) {
+  const len = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  return b;
+}
+function driveCurve(v) {
+  const k = 1 + v * v * 30, n = 2048, c = new Float32Array(n), norm = Math.tanh(k);
+  for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(k * x) / norm * (1 - v * 0.4); }
+  return c;
+}
+async function startAudio() {
+  if (ctx) { if (ctx.state !== 'running') await ctx.resume(); markRunning(); return; }
+  ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'interactive'});
+  if (!ctx.audioWorklet) { $('#st-midi').textContent = 'Questo browser non supporta AudioWorklet (serve https o localhost)'; return; }
+  const src = $('#worklet').textContent;
+  try {   // data: funziona anche aprendo il file con doppio clic (file://); blob: come riserva
+    await ctx.audioWorklet.addModule('data:application/javascript;base64,' + btoa(unescape(encodeURIComponent(src))));
+  } catch (e) {
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src], {type:'application/javascript'})));
+  }
+  const opt = {numberOfInputs:0, numberOfOutputs:1, outputChannelCount:[2]};
+  chip = new AudioWorkletNode(ctx, 'chip', opt);
+  drone = new AudioWorkletNode(ctx, 'drone', opt);
+  const g = () => ctx.createGain();
+  Object.assign(N, {chipGain:g(), droneGain:g(), filter:ctx.createBiquadFilter(), shaper:ctx.createWaveShaper(),
+    dry:g(), master:g(), comp:ctx.createDynamicsCompressor()});
+  N.shaper.oversample = '2x'; N.irBuf = makeIR(3.5);
+  N.comp.threshold.value = -10; N.comp.ratio.value = 12; N.comp.knee.value = 6; N.comp.attack.value = 0.003; N.comp.release.value = 0.2;
+  pusher = new AudioWorkletNode(ctx, 'pusher', {numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[2]});
+  chip.connect(pusher); pusher.connect(N.chipGain); drone.connect(N.droneGain);
+  N.chipGain.connect(N.filter); N.droneGain.connect(N.filter);
+  N.filter.connect(N.shaper); N.shaper.connect(N.dry); N.dry.connect(N.master);
+  buildFX();
+  N.master.connect(N.comp); N.comp.connect(ctx.destination); connectViz();
+  N.filter.type = biqType();
+  PDEF.forEach(p => applyParam(p.id));
+  applyDroneTargets();
+  markRunning();
+}
+// delay e riverbero: ricreati da zero quando si preme Stop, così le code si spengono subito
+function buildFX() {
+  if (N.delay) {
+    N.shaper.disconnect(N.delay); N.shaper.disconnect(N.rev);
+    ['delay', 'fb', 'fbTone', 'delayWet', 'rev', 'revWet'].forEach(k => N[k].disconnect());
+  }
+  const g = () => { const x = ctx.createGain(); x.gain.value = 0; return x; };
+  Object.assign(N, {delay:ctx.createDelay(2), fb:g(), fbTone:ctx.createBiquadFilter(), delayWet:g(), rev:ctx.createConvolver(), revWet:g()});
+  N.fbTone.frequency.value = 3500; N.rev.buffer = N.irBuf;
+  N.shaper.connect(N.delay); N.delay.connect(N.fbTone); N.fbTone.connect(N.fb); N.fb.connect(N.delay);
+  N.fbTone.connect(N.delayWet); N.delayWet.connect(N.master); N.delayWet.connect(N.rev);
+  N.shaper.connect(N.rev); N.rev.connect(N.revWet); N.revWet.connect(N.master);
+  ['delayMix', 'delayTime', 'delayFb', 'reverb'].forEach(applyParam);
+}
+function markRunning() { document.body.classList.add('running'); $('#start').classList.add('running'); $('#start').textContent = '● Audio attivo'; $('#hint').style.display = 'none'; }
+const audioOK = () => ctx && ctx.state === 'running' && chip;
+
+function ramp(param, v) { param.setTargetAtTime(v, ctx.currentTime, 0.015); }
+function applyParam(id) {
+  if (!chip) return;
+  const v = eff(id);
+  switch (id) {
+    case 'cutoff': ramp(N.filter.frequency, cutoffHz(v)); break;
+    case 'res': ramp(N.filter.Q, S.ftype === 'bandpass' ? 0.7 + v * 14 : v * 22); break;
+    case 'drive': N.shaper.curve = driveCurve(v); break;
+    case 'delayMix': ramp(N.delayWet.gain, v * 0.8); break;
+    case 'delayTime': ramp(N.delay.delayTime, delaySec(v)); break;
+    case 'delayFb': ramp(N.fb.gain, v * 0.92); break;
+    case 'reverb': ramp(N.revWet.gain, v * 0.9); break;
+    case 'master': ramp(N.master.gain, v); break;
+    case 'chipLvl': ramp(N.chipGain.gain, v); break;
+    case 'droneLvl': ramp(N.droneGain.gain, v); break;
+    case 'duty': chip.port.postMessage({type:'set', v:{duty:dutyOf(v)}}); break;
+    case 'crush': chip.port.postMessage({type:'set', v:{hold:1 + Math.floor(v * v * 24), bits:16 - v * 12}}); break;
+    case 'spread': case 'drift': case 'shape': drone.port.postMessage({type:'set', v:{[id]:v}}); break;
+    case 'slew': drone.port.postMessage({type:'set', v:{slew:slewSec(v)}}); break;
+    case 'apDrive': pusher.port.postMessage({type:'set', v:{drive:v}}); break;
+    case 'apRise': pusher.port.postMessage({type:'set', v:{rise:riseSec(v)}}); break;
+    case 'apPitch': pusher.port.postMessage({type:'set', v:{pitch:v * 12}}); break;
+    case 'apFb': pusher.port.postMessage({type:'set', v:{fb:v}}); break;
+    case 'apModRate': pusher.port.postMessage({type:'set', v:{modRate:modHz(v)}}); break;
+    case 'apModShape': pusher.port.postMessage({type:'set', v:{modShape:v}}); break;
+    case 'apModDepth': pusher.port.postMessage({type:'set', v:{modDepth:v}}); break;
+    case 'apEnv': pusher.port.postMessage({type:'set', v:{envAmt:v}}); break;
+  }
+}
+function eff(id) { let v = P[id]; const m = MOD[id]; if (m) for (const k in m) v += m[k]; return clamp(v); }
+function setParam(id, v) { P[id] = clamp(v); applyParam(id); updateParamUI(id); save(); }
+function setMod(id, src, val) {
+  const m = MOD[id] || (MOD[id] = {});
+  if (Math.abs((m[src] || 0) - val) < 0.002) return;
+  m[src] = val; applyParam(id); updateParamUI(id);
+}
+function setBend(st) {
+  if (Math.abs(S.bend - st) < 0.01) return; S.bend = st;
+  if (chip) { chip.port.postMessage({type:'set', v:{bend:st}}); drone.port.postMessage({type:'set', v:{bend:st}}); }
+}
+
+// ---------- Musica generativa ----------
+const sc = () => SCALES[S.scale];
+const mod = (a, n) => ((a % n) + n) % n;
+function stepToMidi(k, oct = 0) {
+  const s = sc(), n = s.length;
+  return 12 * (S.octave + 1 + Math.floor(k / n) + oct) + S.tonic + s[mod(k, n)];
+}
+const pcOf = k => sc()[mod(k, sc().length)];
+function consW(iv) { return iv === 0 ? 4 : iv === 7 ? 3 : (iv === 3 || iv === 4) ? 2.5 : (iv === 5 || iv === 8 || iv === 9) ? 1 : 0; }
+// Peso armonico: con il drone acceso le note sono pesate rispetto alla nota del drone (unisono/quinta/terze favorite,
+// seconde, tritoni e settime escluse), così la melodia 8-bit resta sempre accordata col drone.
+const harmRef = () => S.droneOn ? pcOf(S.droneStep) : 0;
+function degW(k) { return consW(mod(pcOf(k) - harmRef(), 12)); }
+// Sposta un passo di scala sulla nota consonante più vicina (per arpeggi, corse, basso)
+function fitStep(k) { for (const d of [0, 1, -1, 2, -2, 3, -3]) if (degW(k + d) > 0) return k + d; return k; }
+function weighted(c) { let tot = 0; for (const x of c) tot += x[1]; let r = rnd() * tot;
+  for (const x of c) { r -= x[1]; if (r <= 0) return x[0]; } return c[c.length - 1][0]; }
+// "Selvaggio": extra di casualità che parte dal 50% e cresce sempre più in fretta fino al 100% (0 → 1).
+const wild = () => Math.pow(clamp((P.randomness - 0.5) / 0.5), 1.5);
+function pickStep() {   // passo di scala pesato: tonica/quinta/terza favorite, salti piccoli favoriti
+  const n = sc().length, R = P.randomness, W = wild();
+  const lo = -Math.round(n * (0.3 + R * 0.7 + W * 0.7)), hi = Math.round(n * (1 + R * 1.2 + W)), width = 0.8 + R * 4 + W * 6;
+  const c = [];
+  for (let k = lo; k <= hi; k++) c.push([k, degW(k) * Math.exp(-Math.abs(k - S.lastStep) / width) * (k === S.lastStep ? 0.5 : 1)]);
+  let k = weighted(c);
+  if (rnd() < W * 0.2) k += rnd() < 0.5 ? n : -n;   // ad alta casualità: salti d'ottava improvvisi
+  return S.lastStep = k;
+}
+const rpan = () => [-0.5, 0, 0.5][Math.floor(rnd() * 3)];
+function randTable() {
+  const t = [], type = Math.floor(rnd() * 5);
+  for (let i = 0; i < 32; i++) {
+    const x = i / 32;
+    t.push(Math.round(type === 0 ? 15 * (1 - Math.abs(2 * x - 1))       // triangolo
+      : type === 1 ? 15 * x                                               // dente di sega
+      : type === 2 ? 7.5 + 7.5 * Math.sin(2 * Math.PI * x)                // sinusoide
+      : type === 3 ? (x < 0.3 ? 15 : x < 0.6 ? 6 : 0)                     // gradini
+      : rnd() * 15));                                                     // casuale
+  }
+  return t;
+}
+function chipNote(o) {
+  if (!chip) return;
+  const m = Object.assign({type:'note', kind:'pulse', arp:[0], arpRate:0, sweep:0,
+    duty:dutyOf(eff('duty')), vel:0.8, decay:decaySec(eff('decay')), pan:0, at:S.at}, o);
+  const W = wild();
+  if (W > 0) {   // ad alta casualità ogni nota cambia un po' timbro, durata, dinamica e posizione
+    m.vel = clamp(m.vel * (1 + (rnd() * 2 - 1) * 0.5 * W), 0.1, 1);
+    if (m.kind !== 'kick' && m.kind !== 'snare') {
+      m.decay *= Math.pow(2, (rnd() * 2 - 1) * 1.5 * W);
+      if (m.kind === 'pulse' && rnd() < W * 0.5) m.duty = [0.125, 0.25, 0.5, 0.75][Math.floor(rnd() * 4)];
+      if (m.kind !== 'moog' && rnd() < W * 0.4) m.pan = rnd() * 1.6 - 0.8;   // il basso resta al centro
+      if (m.kind === 'pulse' && !m.sweep && rnd() < W * 0.12) m.sweep = (rnd() < 0.5 ? -1 : 1) * (30 + rnd() * 60);
+    }
+  }
+  chip.port.postMessage(m);
+}
+function later(fn, ms) { const id = setTimeout(() => { S.timers = S.timers.filter(t => t !== id); fn(); }, ms); S.timers.push(id); }
+
+// Drone + / Drone −: il drone sale/scende al grado di scala successivo che ha una quinta giusta nella scala
+// (niente gradi diminuiti), così sotto la melodia c'è sempre una base consonante. Tonica sempre ammessa.
+function droneOK(k) { const s = sc(), pc = pcOf(k); return pc === 0 || s.includes((pc + 7) % 12); }
+function moveDrone(dir) {
+  const n = sc().length, anyOK = sc().some((_, i) => i && droneOK(i));
+  let k = S.droneStep;
+  for (let i = 0; i < n; i++) { k += dir; if (!anyOK || droneOK(k)) break; }
+  if (k > 2 * n) k -= n; else if (k < -n) k += n;   // resta entro un'escursione ragionevole
+  S.droneStep = k; applyDroneTargets(); if (!S.droneOn) droneGate(true);
+}
+function applyDroneTargets() {
+  if (!drone) return;
+  const n = sc().length, offs = S.droneMode === 'chord' ? [0, 2, 4, n, 0, 2, 4, n] : [0, 0, 0, 0, 0, 0, 0, 0];
+  drone.port.postMessage({type:'targets', notes:offs.map(o => stepToMidi(S.droneStep + o, -2))});
+}
+function droneGate(on) { S.droneOn = on; if (drone) drone.port.postMessage({type:'gate', on}); padActive(8, on); }
+
+const bursts = {};
+function burst(id, amt, sec) { bursts[id] = {amt, t0:performance.now(), sec}; }
+function updateBursts(now) {
+  for (const id in bursts) {
+    const b = bursts[id], x = (now - b.t0) / 1000 / b.sec;
+    if (x >= 1) { setMod(id, 'burst', 0); delete bursts[id]; }
+    else setMod(id, 'burst', b.amt * (x < 0.1 ? x / 0.1 : 1 - (x - 0.1) / 0.9));
+  }
+}
+// Sciame tenuto: lo spread si apre mentre il tasto è premuto (attacco ~0,25 s) e si richiude al rilascio (~0,8 s).
+// Più sorgenti insieme (pad a schermo, tastiera, MIDI) restano aperte finché non sono tutte rilasciate.
+const swarm = {src:new Set(), cur:0, amt:0.55};
+function swarmHold(src, on) {
+  if (on) swarm.src.add(src); else swarm.src.delete(src);
+  padHeld(11, swarm.src.size > 0);
+}
+function swarmRelease() { swarm.src.clear(); padHeld(11, false); }
+// ---------- Schermo TV: geometrie frattali che seguono la musica ----------
+// Burning Ship. Su un colpo forte (dopo 12 s) la nave cambia inquadratura.
+// Bassi → zoom e lampo · medi → il frattale si trasforma · acuti → colore e rotazione
+// Sciame → vortice · Roarpusher → disturbo VHS
+const VIZ_FS = `precision highp float;
+uniform vec2 uRes; uniform float uT, uMid, uLvl, uMode, uGlitch, uWarp, uHue, uZoom, uRot, uFlash;
+vec3 pal(float t) {
+  t = fract(t) * 4.0;
+  vec3 a = vec3(.12,.78,.71), b = vec3(1.,.24,.55), c = vec3(1.,.82,.25), d = vec3(.54,.47,1.);
+  if (t < 1.) return mix(a, b, smoothstep(0., 1., t));
+  if (t < 2.) return mix(b, c, smoothstep(0., 1., t - 1.));
+  if (t < 3.) return mix(c, d, smoothstep(0., 1., t - 2.));
+  return mix(d, a, smoothstep(0., 1., t - 3.));
+}
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+// Burning Ship: nave intera (uMode 0) o ravvicinata (uMode 1); i bassi la avvicinano, uRot la fa scorrere piano.
+// Restituisce il "tempo di fuga" sn (-1 = dentro la nave): da qui viene il colore, uguale per nave e albero.
+float shipSN(vec2 p, float bass) {
+  vec2 C = mix(vec2(-1.762, -.028), vec2(-1.755, -.035), uMode);
+  float S = mix(.05, .03, uMode) * (1. - .15 * bass);
+  C += vec2(sin(uRot * .7), cos(uRot * .5)) * S * .08;
+  vec2 c = C + vec2(p.x, -p.y) * S, z = vec2(0.);
+  float n = 0., m = 0.;
+  for (int i = 0; i < 120; i++) { z = abs(z); z = vec2(z.x*z.x - z.y*z.y, 2.*z.x*z.y) + c; m = dot(z, z); if (m > 64.) break; n += 1.; }
+  return n >= 120. ? -1. : n - log2(log2(m)) + 4.;
+}
+vec3 shipCol(float sn) { return sn < 0. ? pal(uHue + 1.4) : pal(uHue + .4 + sn * .025); }
+vec3 scene(vec2 uv) {
+  vec2 p = uv * 2. - 1.; p.x *= uRes.x / uRes.y;
+  p = rot(uWarp * 1.5 * length(p)) * p;                           // Sciame: vortice
+  float bass = (1.25 - uZoom) / .3, sn = shipSN(p, bass);
+  vec3 col = shipCol(sn);
+  vec3 a = sn < 0. ? vec3(0.) : col * (.02 + 1.2 * pow(smoothstep(2., 45., sn), 1.3)) * (.6 + .5 * uLvl);
+  return a;
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float h = fract(sin(floor(uv.y * 70.) * 91.7 + floor(uT * 24.) * 13.1) * 43758.5);
+  uv.x += (h - .5) * uGlitch * .14 * step(.55, h);              // strappi orizzontali del nastro
+  vec3 c;
+  if (uGlitch > .02) { float o = uGlitch * .014;                 // colori sdoppiati come su VHS
+    c = vec3(scene(uv + vec2(o, 0.)).r, scene(uv).g, scene(uv - vec2(o, 0.)).b); }
+  else c = scene(uv);
+  c += uFlash * .22 * pal(uHue);
+  vec2 q = uv * 2. - 1.;
+  c *= (.82 + .18 * sin(gl_FragCoord.y * 3.14159)) * (1. - .22 * dot(q, q));
+  gl_FragColor = vec4(c, 1.);
+}`;
+const V = {gl:null, u:{}, buf:null, bass:0, mid:0, high:0, slowB:0, ang:0.6, rot:0, hue:0, mode:0, modeT:0,
+           glitch:0, flash:0, t0:performance.now(), osdL:'', osdR:'',
+};
+function initViz() {
+  const cv = $('#viz'), gl = cv.getContext('webgl', {antialias:false});
+  if (!gl) { $('#osd-r').textContent = 'NO SIGNAL'; return; }
+  const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x);
+    if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, VIZ_FS)); gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  ['uRes','uT','uMid','uLvl','uMode','uGlitch','uWarp','uHue','uZoom','uRot','uFlash'].forEach(k => V.u[k] = gl.getUniformLocation(pr, k));
+  const fit = () => { const r = Math.min(1.5, devicePixelRatio || 1);
+    cv.width = Math.max(2, Math.round(cv.clientWidth * r)); cv.height = Math.max(2, Math.round(cv.clientHeight * r)); };
+  new ResizeObserver(fit).observe(cv); fit();
+  V.gl = gl;
+}
+function connectViz() {   // analizzatore in coda al master (dopo il compressore)
+  N.an = ctx.createAnalyser(); N.an.fftSize = 1024; N.an.smoothingTimeConstant = 0.3;
+  N.an.minDecibels = -90; N.an.maxDecibels = -5;   // più margine: i bassi non restano sempre al massimo
+  const z = ctx.createGain(); z.gain.value = 0;
+  N.comp.connect(N.an); N.an.connect(z); z.connect(ctx.destination);
+}
+function updateViz(dt, now) {
+  const gl = V.gl; if (!gl || document.hidden) return;
+  let b = 0, m = 0, h = 0;
+  if (N.an && ctx.state === 'running') {
+    if (!V.buf) V.buf = new Uint8Array(N.an.frequencyBinCount);
+    N.an.getByteFrequencyData(V.buf);
+    const hz = ctx.sampleRate / N.an.fftSize, bi = f => Math.max(1, Math.round(f / hz));
+    const avg = (f0, f1) => { const a = bi(f0), z = bi(f1); let s = 0; for (let i = a; i < z; i++) s += V.buf[i]; return s / (z - a) / 255; };
+    b = avg(40, 180); m = avg(180, 2000); h = avg(2000, 9000);
+  }
+  const k = tau => 1 - Math.exp(-dt / tau);
+  V.bass += (b - V.bass) * k(b > V.bass ? 0.02 : 0.15);
+  V.mid += (m - V.mid) * k(0.12); V.high += (h - V.high) * k(0.08);
+  const onset = b - V.slowB > 0.07 && b > 0.2 && V.flash < 0.5;   // colpo: i bassi salgono di colpo sopra la loro media
+  if (onset) V.onsets = (V.onsets || 0) + 1;
+  V.slowB += (b - V.slowB) * k(0.3);
+  if (onset) V.flash = 1;
+  V.flash *= Math.exp(-dt / 0.12);
+  V.modeT += dt;
+  if (onset && V.modeT > 12) { V.mode = 1 - V.mode; V.modeT = 0; V.glitch = 1; }   // cambio frattale con "salto" di nastro
+  V.glitch *= Math.exp(-dt / 0.25);
+  const lvl = clamp(0.2 + (V.bass + V.mid + V.high) * 1.3);
+  V.rot += dt * (0.03 + V.high * 0.5 + (S.droneOn ? 0.05 : 0));
+  V.hue += dt * (0.02 + V.high * 0.2);
+  const pushing = typeof push !== 'undefined' && push.src.size > 0;
+  const glitch = Math.max(V.glitch, pushing ? 0.3 + 0.6 * V.bass : 0);
+  const u = V.u, t = (now - V.t0) / 1000;
+  gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+  gl.uniform2f(u.uRes, gl.canvas.width, gl.canvas.height);
+  gl.uniform1f(u.uT, t); gl.uniform1f(u.uMid, V.mid); gl.uniform1f(u.uLvl, lvl); gl.uniform1f(u.uMode, V.mode);
+  gl.uniform1f(u.uGlitch, glitch); gl.uniform1f(u.uWarp, swarm.cur); gl.uniform1f(u.uHue, V.hue);
+  gl.uniform1f(u.uZoom, 1.25 - V.bass * 0.3); gl.uniform1f(u.uRot, V.rot); gl.uniform1f(u.uFlash, V.flash);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const L = document.body.classList.contains('running') ? '▶ PLAY' : '■ STOP', R = 'BURNING SHIP · CH 03';
+  if (L !== V.osdL) $('#osd-l').textContent = V.osdL = L;
+  if (R !== V.osdR) $('#osd-r').textContent = V.osdR = R;
+}
+
+function updateSwarm(dt) {
+  const tgt = swarm.src.size ? swarm.amt : 0, tau = tgt > swarm.cur ? 0.25 : 0.8;
+  swarm.cur += (tgt - swarm.cur) * (1 - Math.exp(-dt / tau));
+  if (Math.abs(tgt - swarm.cur) < 0.003) swarm.cur = tgt;
+  setMod('spread', 'hold', swarm.cur);
+}
+// Roarpusher tenuto: parte alla pressione (la fetta dura 1/8 al tempo di "Tempo auto"), si ferma al rilascio
+const push = {src:new Set()};
+function pushHold(src, on, v = 0.85) {
+  const was = push.src.size > 0;
+  if (on) push.src.add(src); else push.src.delete(src);
+  const now = push.src.size > 0; padHeld(7, now);
+  if (!pusher || now === was) return;
+  pusher.port.postMessage(now ? {type:'on', vel:v, grid:60 / bpm(eff('tempo')) / 2} : {type:'off'});
+}
+function pushRelease() { const was = push.src.size > 0; push.src.clear(); padHeld(7, false); if (pusher && was) pusher.port.postMessage({type:'off'}); }
+function mutate(ids) { const w = 0.15 + 0.5 * P.randomness; ids.forEach(id => setParam(id, P[id] + (rnd() * 2 - 1) * w)); }
+
+// Auto: il tempo lo tiene l'orologio audio. Il browser decide i passi con un po' di anticipo
+// e li manda al motore con l'istante esatto (S.at); il motore li fa partire al campione giusto.
+let autoTimer = null, tick = 0, nextAt = 0;
+function toggleAuto() {
+  S.auto = !S.auto; padActive(13, S.auto); clearInterval(autoTimer); refreshLayers();
+  if (S.auto) { tick = 0; nextAt = ctx.currentTime + 0.05; scheduleAhead(); autoTimer = setInterval(scheduleAhead, 25); }
+}
+function scheduleAhead() {
+  if (!S.auto || !ctx) return;
+  const look = document.hidden ? 1.5 : 0.12;          // in background i timer rallentano: anticipo più lungo
+  if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.02;
+  while (nextAt < ctx.currentTime + look) {
+    S.at = nextAt; try { autoStep(); } finally { S.at = 0; }
+    nextAt += 60 / bpm(eff('tempo')) / 2;             // un passo = una croma
+  }
+}
+// Strumenti di Auto: si accendono e spengono a mano (tasti sotto Casualità, o i pad mentre Auto è attivo).
+// La Casualità non li attiva: fa solo la sua parte di variazione (densità, salti melodici, fill, ghost note...).
+const LAYERS = ['Cassa', 'Basso', 'Rullante', 'Arpeggio', 'Nota', 'Blip', 'Corsa'];
+const LAYER_DEF = {Cassa:true, Basso:true, Rullante:true, Arpeggio:true, Nota:true, Blip:false, Corsa:false};
+const LAYER_PAD = {Nota:0, Arpeggio:1, Cassa:2, Rullante:3, Basso:4, Blip:5, Corsa:6};
+const PAD_LAYER = Object.fromEntries(Object.entries(LAYER_PAD).map(([n, i]) => [i, n]));
+S.layers = Object.assign({}, LAYER_DEF);
+const layerActive = name => !!S.layers[name];
+function toggleLayer(name) { S.layers[name] = !S.layers[name]; refreshLayers(); save(); }
+function refreshLayers() {
+  updateParamUI('randomness');
+  for (const n in LAYER_PAD) padActive(LAYER_PAD[n], S.auto && layerActive(n));
+}
+// Fa partire un'azione a un istante preciso (per le terzine, fuori dalla griglia di crome)
+function triggerAt(t, i, v) { const sv = S.at; S.at = t; try { trigger(i, v); } finally { S.at = sv; } }
+// Terzine (Casualità > 90%): una figura di 3 colpi nello spazio di un quarto, su uno strumento acceso.
+// Restituisce true se ha occupato il quarto con la melodia.
+function tripletBeat(L, v) {
+  const beat = 60 / bpm(eff('tempo')), t0 = S.at, d = beat / 3, opts = [];
+  if (L.Nota) opts.push('nota'); if (L.Arpeggio) opts.push('arp'); if (L.Blip) opts.push('blip');
+  if (L.Rullante) opts.push('rull'); if (L.Cassa) opts.push('cassa');
+  if (L.Rullante && L.Cassa) opts.push('mix');
+  if (!opts.length) return false;
+  const kind = opts[Math.floor(rnd() * opts.length)];
+  for (let j = 0; j < 3; j++) {
+    const t = t0 + j * d, vj = v * (j === 0 ? 1 : 0.75 + rnd() * 0.2);
+    if (kind === 'nota') triggerAt(t, 0, vj);
+    else if (kind === 'arp') triggerAt(t, j === 0 ? 1 : 0, vj);
+    else if (kind === 'blip') triggerAt(t, 5, vj * 0.9);
+    else if (kind === 'rull') { if (j) triggerAt(t, 3, 0.45 + j * 0.15); }   // il colpo sul tempo lo fa già il rullante normale
+    else if (kind === 'cassa') { if (j) triggerAt(t, 2, 0.7); }
+    else triggerAt(t, j === 1 ? 2 : 3, 0.6 + rnd() * 0.25);
+  }
+  return kind === 'nota' || kind === 'arp' || kind === 'blip';
+}
+let tripMelUntil = -1;
+function autoStep() {
+  const R = P.randomness, W = wild(), T = R > 0.9 ? (R - 0.9) / 0.1 : -1;
+  const dens = 0.25 + 0.55 * R + 0.2 * W, r = rnd(), v = 0.5 - 0.2 * W + rnd() * (0.4 + 0.4 * W), b = tick % 8, L = S.layers;
+  // terzine sopra il 90%: sul tempo, con probabilità che sale fino al 100%
+  let trip = false;
+  if (T >= 0 && b % 2 === 0 && rnd() < 0.2 + 0.35 * T) { trip = true; if (tripletBeat(L, v)) tripMelUntil = tick + 1; }
+  // colpi raddoppiati dall'80%: cresce fino al 90% e poi resta al massimo. Ogni colpo può avere un secondo colpo
+  // una semicroma dopo; nell'ultimo quarto di ogni battuta (e di più nell'ultima del giro) succede molto più spesso, come un fill.
+  const D = clamp((R - 0.8) / 0.1), half = 60 / bpm(eff('tempo')) / 4;
+  const pDbl = trip || R < 0.8 ? 0 : (0.3 + 0.7 * D) * (b >= 6 ? (tick % 32 >= 24 ? 1 : 0.85) : 0.5);
+  // nei fill (ultimo quarto della battuta) il raddoppio può diventare un rullo a 1/32: il colpo + 3 ripetizioni ravvicinate
+  const inFill = b >= 6, p32 = inFill ? (0.3 + 0.7 * D) * (tick % 32 >= 24 ? 0.65 : 0.4) : 0;
+  const hit = (i, vv) => {
+    trigger(i, vv);
+    if (!pDbl || rnd() >= pDbl) return;
+    if (rnd() < p32) for (let j = 1; j <= 3; j++) triggerAt(S.at + j * half / 2, i, vv * (0.5 + 0.15 * j));   // crescendo verso il colpo dopo
+    else triggerAt(S.at + half, i, vv * (0.65 + rnd() * 0.25));
+  };
+  // batteria: cassa sui tempi 1 e 3, rullante su 2 e 4; la Casualità aggiunge cassa in levare, ghost note e fill
+  if (L.Cassa) {
+    if (b === 0 || b === 4) { if (rnd() >= W * 0.15) hit(2, 0.95); }            // molto in alto: a volte la cassa salta
+    else if ((b === 3 || b === 7) && rnd() < R * 0.35 + W * 0.2) hit(2, 0.7);
+    else if (rnd() < W * 0.18) hit(2, 0.5 + rnd() * 0.3);                       // cassa in posti inattesi
+  }
+  if (L.Rullante) {
+    if (b === 2 || b === 6) hit(3, 0.85);
+    else if (tick % 32 >= 29 - Math.round(W * 4) && rnd() < R * 0.6) hit(3, 0.6);   // fill a fine giro (più lunghi in alto)
+    else if (rnd() < R * 0.12 + W * 0.15) hit(3, 0.3 + rnd() * 0.3 * W);          // ghost note
+  }
+  if (L.Basso && ((b === 0 && rnd() < 0.7) || (b !== 0 && rnd() < W * 0.25))) hit(4, v);
+  // melodia: la densità sale con la Casualità; una sola voce per croma (non durante una terzina melodica)
+  if (tick > tripMelUntil) {
+    if (r < dens * 0.55) { if (L.Nota) hit(0, v); }
+    else if (r < dens * 0.7) { if (L.Arpeggio) hit(1, v); }
+    else if (r < dens * 0.7 + 0.08 + 0.1 * W) { if (L.Blip) hit(5, v * 0.9); }
+  }
+  if (L.Corsa && tick % 16 === 12 && rnd() < 0.3 + 0.4 * R) trigger(6, v);   // corsa: al massimo una ogni 2 battute
+  else if (L.Corsa && rnd() < W * 0.04) trigger(6, v);                         // ...o quando capita, in alto
+  // il drone non si muove mai da solo: cambia nota solo con Drone + / Drone −
+  tick++;
+}
+// Stop: silenzio immediato (dissolvenza di 20 ms per evitare click), anche drone e code di delay/riverbero
+function panic() {
+  document.body.classList.remove('running');   // la cassetta si ferma
+  droneGate(false); if (S.auto) toggleAuto();
+  S.timers.forEach(clearTimeout); S.timers = [];
+  for (const id in bursts) { setMod(id, 'burst', 0); delete bursts[id]; }
+  swarmRelease(); swarm.cur = 0; setMod('spread', 'hold', 0); pushRelease();
+  flashStop();
+  if (!chip) return;
+  const t = ctx.currentTime;
+  N.master.gain.cancelScheduledValues(t); N.master.gain.setTargetAtTime(0, t, 0.006);
+  setTimeout(() => {
+    chip.port.postMessage({type:'panic'}); drone.port.postMessage({type:'kill'}); pusher.port.postMessage({type:'kill'});
+    buildFX();
+    setTimeout(() => applyParam('master'), 30);
+  }, 40);
+}
+function flashStop() { const b = $('#stop'); b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 150); }
+
+// 16 azioni dei pad (indice 0 = pad 1 in basso a sinistra sull'MPD218)
+const ACTIONS = [
+  {n:'Nota', g:'chip', key:'Z', gp:'✕', f:(v, o) => chipNote({note:stepToMidi(pickStep(), o), vel:v, pan:rpan()})},
+  {n:'Arpeggio', g:'chip', key:'X', gp:'○', f:(v, o) => {
+    const k = pickStep(), root = stepToMidi(k, o), steps = [0, 2, 4];
+    if (rnd() < P.randomness * 0.6) steps.push(6);
+    let arp = steps.map(d => stepToMidi(d ? fitStep(k + d) : k, o) - root);
+    arp = arp.filter((x, i) => arp.indexOf(x) === i);   // niente doppioni dopo l'aggiustamento
+    if (rnd() < 0.5) arp = arp.concat(arp.slice(1, -1).reverse());
+    chipNote({note:root, arp, arpRate:arpHz(eff('arpRate')), vel:v * 0.8, decay:decaySec(eff('decay')) * 1.8, pan:rpan()});
+  }},
+  {n:'Cassa', g:'chip', key:'C', gp:'□', f:v => chipNote({kind:'kick', note:0, f0:140 + rnd() * 40, f1:42 + rnd() * 8, vel:v, decay:0.45})},
+  {n:'Rullante', g:'chip', key:'V', gp:'△', f:v => chipNote({kind:'snare', note:0, f0:170 + rnd() * 40, nr:22000 + rnd() * 14000, vel:v, decay:0.22 + rnd() * 0.08})},
+  {n:'Basso', g:'chip', key:'A', gp:'touchpad', f:(v, o) => {
+    // radice = nota del drone se è acceso (altrimenti la tonica), poi quinta e terza di quel grado
+    const base = S.droneOn ? mod(S.droneStep, sc().length) : 0;
+    let note = stepToMidi(fitStep(base + (rnd() < wild() * 0.6 ? Math.floor(rnd() * sc().length) : [0, 0, 4, 2][Math.floor(rnd() * 4)])), o - 3);
+    while (note < 21) note += 12;                       // mai sotto il La0 (27,5 Hz), anche con Ottava bassa
+    chipNote({kind:'moog', note, vel:v, decay:decaySec(eff('decay')) * 2 + 0.2});
+  }},
+  {n:'Blip', g:'chip', key:'S', gp:'→', f:(v, o) => {
+    const note = stepToMidi(pickStep(), o + 1), r = rnd();
+    if (r < 0.4) chipNote({note, arp:[0, 12], arpRate:12, vel:v * 0.7, decay:0.35, duty:0.5, pan:rpan()});
+    else if (r < 0.7) chipNote({note:note + 12, sweep:-70, vel:v * 0.6, decay:0.3, duty:0.125});
+    else chipNote({note:note - 12, sweep:60, vel:v * 0.6, decay:0.25, duty:0.25});
+  }},
+  {n:'Corsa', g:'chip', key:'D', gp:'←', f:(v, o) => {
+    const len = 4 + Math.floor(rnd() * 5), dt = 2 / arpHz(eff('arpRate')), dir = rnd() < 0.5 ? 1 : -1;
+    const t0 = S.at || ctx.currentTime + 0.01;
+    let k = pickStep();
+    for (let i = 0; i < len; i++) {
+      chipNote({note:stepToMidi(fitStep(k), o), vel:v * (1 - i * 0.05), decay:Math.min(0.4, decaySec(eff('decay'))), pan:rpan(), at:t0 + i * dt});
+      k += dir * (rnd() < 0.75 ? 1 : 2);
+    }
+    S.lastStep = k;
+  }},
+  {n:'Roar\u00ADpusher', g:'air', key:'F', gp:'Share', f:(v, o, src) => pushHold(src, true, v), up:src => pushHold(src, false)},
+  {n:'Drone on/off', g:'drone', key:'Q', gp:'L1', f:() => { applyDroneTargets(); droneGate(!S.droneOn); }},
+  {n:'Drone +', g:'drone', key:'W', gp:'R1', f:() => moveDrone(1)},
+  {n:'Drone −', g:'drone', key:'E', gp:'L3', f:() => moveDrone(-1)},
+  {n:'Sciame', g:'drone', key:'R', gp:'L2 ~', f:(v, o, src) => swarmHold(src, true), up:src => swarmHold(src, false)},
+  {n:'Muta drone', g:'drone', key:'1', gp:'R3', f:() => mutate(['shape', 'drift', 'slew', 'spread'])},
+  {n:'Auto', g:'gen', key:'2', gp:'Options', f:() => toggleAuto()},
+  {n:'Nuovo seed', g:'gen', key:'3', gp:'', f:() => setSeed(Math.floor(Math.random() * 100000))},
+  {n:'Stop', g:'gen', key:'4', gp:'PS', f:() => panic()},
+];
+function trigger(i, v = 0.85, o = 0, src = 'x') {
+  if (!audioOK()) { $('#hint').style.display = 'inline'; return; }
+  if (S.auto && src !== 'x' && PAD_LAYER[i]) { toggleLayer(PAD_LAYER[i]); flashPad(i); return; }   // in Auto il pad accende/spegne lo strumento
+  ACTIONS[i].f(v, o, src); document.body.classList.add('running');   // la cassetta riparte
+  if (S.at) setTimeout(() => flashPad(i), Math.max(0, (S.at - ctx.currentTime) * 1000)); else flashPad(i);
+}
+function release(i, src) { const a = ACTIONS[i]; if (a && a.up) a.up(src); }
+
+// ---------- MIDI (MPD218 o qualsiasi controller) ----------
+function quantize(m) {
+  const s = sc(); let best = m, bd = 99;
+  for (let d = -6; d <= 6; d++) if (s.includes(mod(m + d - S.tonic, 12)) && Math.abs(d) < bd) { bd = Math.abs(d); best = m + d; }
+  return best;
+}
+let learnOn = false, learnTarget = null;
+function onMIDI(e) {
+  const [st, a, b = 0] = e.data, t = st & 0xf0, ch = (st & 15) + 1;
+  if (t === 0x90 && b > 0) {
+    monitor(`Nota ${a} vel ${b} (ch ${ch})`);
+    if (a >= 36 && a <= 83) trigger((a - 36) % 16, b / 127, Math.floor((a - 36) / 16), 'm' + a);
+    else if (audioOK()) chipNote({note:quantize(a), vel:b / 127, pan:rpan()});
+  } else if (t === 0x80 || (t === 0x90 && b === 0)) {
+    setMod('cutoff', 'press', 0);
+    if (a >= 36 && a <= 83) release((a - 36) % 16, 'm' + a);
+  } else if (t === 0xB0) {
+    const id = ccMap[a];
+    monitor(`CC ${a} = ${b} (ch ${ch})` + (id ? ' → ' + PBYID[id].label : ' · non assegnato'));
+    if (learnOn && learnTarget) assignCC(a, learnTarget);
+    else if (id) setParam(id, b / 127);
+  } else if (t === 0xA0 || t === 0xD0) {
+    setMod('cutoff', 'press', (t === 0xA0 ? b : a) / 127 * 0.35);
+  }
+}
+let midiTries = 0, midiOK = false;
+async function initMIDI() {
+  if (midiOK) return;
+  // su iPad/iPhone l'app Web MIDI Browser può aggiungere il MIDI un attimo dopo il caricamento: riprova per qualche secondo
+  if (!navigator.requestMIDIAccess && ++midiTries < 10) { setTimeout(initMIDI, 500); return; }
+  if (!navigator.requestMIDIAccess) { $('#st-midi').textContent = 'non disponibile in questo browser (su Mac usa Chrome; su iPad un\'app Web MIDI)'; return; }
+  try {
+    const acc = await navigator.requestMIDIAccess(); midiOK = true;
+    const bind = () => { const names = []; acc.inputs.forEach(inp => { inp.onmidimessage = onMIDI; names.push(inp.name); });
+      $('#st-midi').textContent = names.length ? names.join(', ') : 'nessun dispositivo collegato'; };
+    bind(); acc.onstatechange = bind;
+  } catch (err) { $('#st-midi').textContent = 'accesso MIDI negato'; }
+}
+let monT;
+function monitor(txt) { $('#mon').textContent = txt; clearTimeout(monT); monT = setTimeout(() => $('#mon').textContent = '', 2500); }
+function assignCC(cc, id) {
+  for (const c in ccMap) if (ccMap[c] === id) delete ccMap[c];
+  ccMap[cc] = id; learnTarget = null;
+  document.querySelectorAll('.prm.target').forEach(el => el.classList.remove('target'));
+  refreshCCBadges(); save(); monitor(`CC ${cc} assegnato a ${PBYID[id].label}`);
+}
+
+// ---------- Joypad PS4 (Gamepad API, mappatura standard) ----------
+const GP_BTN = {0:0, 1:1, 2:2, 3:3, 17:4, 15:5, 14:6, 8:7, 4:8, 5:9, 10:10, 11:12, 9:13, 16:15};
+const gpPrev = []; let gpName = '';
+const dz = x => Math.abs(x) < 0.12 ? 0 : (x - Math.sign(x) * 0.12) / 0.88;
+function pollGamepad() {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  let gp = null; for (const p of list) if (p && p.connected) { gp = p; break; }
+  if (!gp) { if (gpName) { gpName = ''; $('#st-gp').textContent = 'scollegato'; } return; }
+  if (gp.id !== gpName) { gpName = gp.id; $('#st-gp').textContent = gp.id.replace(/\(.*?\)/g, '').trim() || 'collegato'; }
+  gp.buttons.forEach((b, i) => {
+    const pr = b.pressed;
+    if (pr && !gpPrev[i]) {
+      if (i === 12 || i === 13) setOctave(S.octave + (i === 12 ? 1 : -1));
+      else if (GP_BTN[i] != null) trigger(GP_BTN[i], 0.8, 0, 'g' + i);
+    } else if (!pr && gpPrev[i] && GP_BTN[i] != null) release(GP_BTN[i], 'g' + i);
+    gpPrev[i] = pr;
+  });
+  const ax = gp.axes;
+  setMod('cutoff', 'lx', dz(ax[0] || 0) * 0.5);
+  setMod('res', 'ly', -dz(ax[1] || 0) * 0.5);
+  setBend(dz(ax[2] || 0) * 2);
+  setMod('crush', 'ry', Math.max(0, -dz(ax[3] || 0)) * 0.8);
+  const l2 = gp.buttons[6] ? gp.buttons[6].value : 0, r2 = gp.buttons[7] ? gp.buttons[7].value : 0;
+  setMod('spread', 'l2', l2 * 0.6);
+  setMod('delayFb', 'r2', r2 * 0.5); setMod('reverb', 'r2', r2 * 0.5);
+}
+let lastNow = 0;
+function loop(now) {
+  const dt = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0; lastNow = now;
+  pollGamepad(); updateBursts(now); updateSwarm(dt); updateViz(dt, now); requestAnimationFrame(loop);
+}
+
+// ---------- UI ----------
+const rows = {};
+function buildUI() {
+  NOTE_NAMES.forEach((n, i) => $('#tonic').add(new Option(n, i)));
+  Object.keys(SCALES).forEach(s => $('#scale').add(new Option(s, s)));
+  for (let o = 2; o <= 6; o++) $('#oct').add(new Option(o, o));
+  $('#tonic').value = S.tonic; $('#scale').value = S.scale; $('#oct').value = S.octave; $('#ftype').value = S.ftype;
+  $('#tonic').onchange = e => { S.tonic = +e.target.value; applyDroneTargets(); save(); };
+  $('#scale').onchange = e => { S.scale = e.target.value; S.lastStep = 0; S.droneStep = 0; applyDroneTargets(); save(); };
+  $('#oct').onchange = e => setOctave(+e.target.value);
+  $('#ftype').onchange = e => { S.ftype = e.target.value; if (N.filter) N.filter.type = biqType(); applyParam('res'); save(); };
+  $('#seed').onchange = e => setSeed(+e.target.value || 0);
+  $('#reseed').onclick = () => setSeed(Math.floor(Math.random() * 100000));
+  $('#start').onclick = startAudio;
+  $('#learn').onclick = () => { learnOn = !learnOn; learnTarget = null; document.body.classList.toggle('learn', learnOn);
+    $('#learn').classList.toggle('on', learnOn);
+    document.querySelectorAll('.prm.target').forEach(el => el.classList.remove('target'));
+    monitor(learnOn ? 'MIDI Learn: clicca un parametro, poi gira una manopola' : ''); };
+  $('#resetmap').onclick = () => { ccMap = {...DEFAULT_CC}; refreshCCBadges(); save(); };
+  $('#resetpar').onclick = () => { PDEF.forEach(p => setParam(p.id, p.d)); const f = $('#ftype'); f.value = 'none'; f.onchange({target:f}); };
+
+  // pad: riga in alto = pad 13-16, riga in basso = pad 1-4 (come sull'MPD218)
+  const pads = $('#pads');
+  for (const r of [12, 8, 4, 0]) for (let i = r; i < r + 4; i++) {
+    const a = ACTIONS[i], el = document.createElement('div');
+    el.className = 'pad ' + a.g; el.id = 'pad' + i;
+    el.innerHTML = `<span class="num">${i + 1}</span><span class="gp">${a.gp}</span><span class="nm">${a.n}</span><span class="key">tasto ${a.key}</span>`;
+    el.addEventListener('pointerdown', ev => { ev.preventDefault(); const src = 'p' + ev.pointerId;
+      try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+      if (!audioOK()) startAudio().then(() => trigger(i, 0.85, 0, src)); else trigger(i, 0.85, 0, src); });
+    const up = ev => release(i, 'p' + ev.pointerId);
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    pads.appendChild(el);
+  }
+  const keyMap = {}; ACTIONS.forEach((a, i) => keyMap[a.key.toLowerCase()] = i);
+  $('#stop').onclick = panic;
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') { panic(); return; }
+    if (e.repeat || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    const i = keyMap[e.key.toLowerCase()]; if (i != null) trigger(i, 0.85, 0, 'k');
+  });
+  addEventListener('keyup', e => { const i = keyMap[e.key.toLowerCase()]; if (i != null) release(i, 'k'); });
+  addEventListener('blur', () => { swarmRelease(); pushRelease(); });   // se la finestra perde il fuoco, niente tasti "incastrati"
+
+  // parametri
+  const BOXES = [['fx'], ['chip', 'gen'], ['drone'], ['air']];   // 8-bit e generativo insieme, drone accanto
+  for (const list of BOXES) {
+    const box = document.createElement('div'); box.className = 'grp ' + list[0];
+    for (const g of list) {
+    const sec = document.createElement('div'); sec.className = 'sub ' + g;
+    sec.innerHTML = `<h2>${GROUPS[g]}</h2>`;
+    PDEF.filter(p => p.g === g).forEach(p => {
+      const row = document.createElement('div'); row.className = 'prm';
+      row.innerHTML = `<div class="top"><span class="lb" title="${p.label}"><span class="lt">${p.label}</span><span class="ccb"></span></span><input class="val" type="text" inputmode="decimal" spellcheck="false" title="Scrivi un valore e premi Invio"></div>
+        <input type="range" min="0" max="1000"><div class="bar"><i></i></div>`;
+      const inp = row.querySelector('input[type=range]'), val = row.querySelector('input.val');
+      inp.oninput = () => setParam(p.id, inp.value / 1000);
+      val.onfocus = () => { val.select(); row.classList.add('editing'); };
+      val.onblur = () => { row.classList.remove('editing'); const v = parseVal(p, val.value); if (v != null) setParam(p.id, v); else updateParamUI(p.id); };
+      val.onkeydown = e => {
+        e.stopPropagation();
+        if (e.key === 'Enter') val.blur();
+        else if (e.key === 'Escape') { val.value = ''; val.blur(); }
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault();
+          setParam(p.id, P[p.id] + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 0.1 : 0.01)); val.select(); }
+      };
+      if (p.id === 'randomness') {
+        const l = document.createElement('div'); l.className = 'layers';
+        l.innerHTML = 'Auto:' + LAYERS.map(n => `<button type="button" data-l="${n}">${n}</button>`).join('');
+        l.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !learnOn) toggleLayer(b.dataset.l); });
+        row.appendChild(l);
+      }
+      row.addEventListener('pointerdown', () => { if (!learnOn) return;
+        document.querySelectorAll('.prm.target').forEach(el => el.classList.remove('target'));
+        learnTarget = p.id; row.classList.add('target'); });
+      rows[p.id] = {row, inp, val, layers:row.querySelector('.layers'), bar:row.querySelector('.bar i'), cc:row.querySelector('.ccb')};
+      sec.appendChild(row);
+    });
+    box.appendChild(sec);
+    }
+    $('#params').appendChild(box);
+  }
+  PDEF.forEach(p => updateParamUI(p.id));
+  refreshCCBadges();
+  ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { if (ctx && ctx.state !== 'running') ctx.resume().then(markRunning); }));
+}
+function updateParamUI(id) {
+  const r = rows[id]; if (!r) return;
+  const e = eff(id), p = PBYID[id];
+  r.inp.value = Math.round(P[id] * 1000);
+  if (document.activeElement !== r.val) r.val.value = (p.fmt || pct)(e);
+  if (r.layers) r.layers.querySelectorAll('button').forEach(b => {
+    const n = b.dataset.l, on = layerActive(n);
+    b.className = on ? 'on' : '';
+    b.title = `${n}: ${on ? 'acceso' : 'spento'} in Auto (clic per ${on ? 'spegnere' : 'accendere'})`;
+  });
+  r.bar.style.width = (e * 100) + '%';
+}
+// Valore scritto a mano → posizione del cursore (0–1). Accetta virgola o punto, "k" per migliaia (es. 2,5k Hz),
+// e per i parametri a scelta (forma LFO) il nome. Cerca la posizione che mostra il valore più vicino.
+function parseVal(p, txt) {
+  const t = String(txt).trim().toLowerCase().replace(',', '.'); if (!t) return null;
+  if (!p.fmt) { const n = parseFloat(t.replace(/[^\d.\-]/g, '')); return isNaN(n) ? null : clamp(n / 100); }
+  const numOf = s => { const m = String(s).toLowerCase().replace(',', '.').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : NaN; };
+  let target = numOf(t);
+  if (isNaN(target)) {   // parametro a parole
+    for (let i = 0; i <= 100; i++) if (p.fmt(i / 100).toLowerCase().startsWith(t)) return i / 100 + 0.005;
+    return null;
+  }
+  if (/\d\s*k/.test(t)) target *= 1000;
+  let best = null, bd = Infinity;
+  for (let i = 0; i <= 1000; i++) { const d = Math.abs(numOf(p.fmt(i / 1000)) - target); if (d < bd - 1e-9) { bd = d; best = i / 1000; } }
+  return best;
+}
+function knobName(cc) { for (const b in KNOB_CC) { const i = KNOB_CC[b].indexOf(+cc); if (i >= 0) return `${b}·K${i + 1}`; } return 'CC ' + cc; }
+function refreshCCBadges() {
+  for (const id in rows) rows[id].cc.innerHTML = Object.keys(ccMap).filter(c => ccMap[c] === id).map(c => `<span class="cc">${knobName(c)}</span>`).join('');
+  let h = '<tr><td></td><td>Banco A</td><td>Banco B</td><td>Banco C</td></tr>';
+  for (let k = 0; k < 6; k++) h += `<tr><td>K${k + 1}</td>` + ['A', 'B', 'C'].map(b => { const id = ccMap[KNOB_CC[b][k]]; return `<td>${id ? PBYID[id].label : '—'}</td>`; }).join('') + '</tr>';
+  $('#knobmap').innerHTML = h;
+}
+function flashPad(i) { const el = $('#pad' + i); if (!el) return; el.classList.add('flash'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('flash'))); }
+function padHeld(i, on) { const el = $('#pad' + i); if (el) el.classList.toggle('held', on); }
+function padActive(i, on) { const el = $('#pad' + i); if (el) el.classList.toggle('active', on); }
+function setOctave(o) { S.octave = clamp(o, 2, 6); $('#oct').value = S.octave; applyDroneTargets(); save(); }
+
+// ---------- Avvio ----------
+load();
+buildUI();
+setSeed(seed);
+initMIDI();
+initViz();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
